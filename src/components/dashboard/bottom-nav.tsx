@@ -10,9 +10,12 @@ import {
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useUser } from "@/firebase";
+import { usePathname } from 'next/navigation';
+import { cn } from "@/lib/utils";
 
 export function BottomNav() {
   const { user } = useUser();
+  const pathname = usePathname();
 
   // Extract the user ID from the email (e.g., 'johndoe' from 'johndoe@tradeplus.com')
   const userId = user?.email?.split('@')[0].toUpperCase() || 'Account';
@@ -20,7 +23,7 @@ export function BottomNav() {
   const navItems = [
     { icon: Eye, label: "Market", href: "/dashboard" },
     { icon: FileText, label: "Orders", href: "/orders" },
-    { icon: Zap, label: "Trades", href: "/positions" },
+    { icon: Zap, label: "Position", href: "/positions" },
     { icon: User, label: userId, href: "/profile" },
   ];
 
@@ -31,7 +34,10 @@ export function BottomNav() {
           <Link href={item.href} key={item.label} className="flex-1">
             <Button
               variant="ghost"
-              className="flex h-16 w-full flex-col items-center justify-center gap-1 rounded-none text-xs"
+              className={cn(
+                "flex h-16 w-full flex-col items-center justify-center gap-1 rounded-none text-xs",
+                 pathname === item.href ? "text-primary" : "text-muted-foreground"
+              )}
             >
               <item.icon className="h-5 w-5" />
               <span>{item.label}</span>

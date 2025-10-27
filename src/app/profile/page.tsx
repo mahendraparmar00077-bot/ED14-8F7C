@@ -3,11 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  ChevronRight,
-  Info,
-  Landmark,
-  Settings,
-  User as UserIcon,
+  ChevronDown,
+  BookCopy,
+  Receipt,
+  KeyRound,
+  FileCog,
+  FileText,
 } from "lucide-react";
 import Link from "next/link";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
@@ -20,6 +21,7 @@ import { doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface UserAccount {
+    name: string;
     balance: number;
 }
 
@@ -33,6 +35,7 @@ export default function ProfilePage() {
   const userDocRef = useMemoFirebase(() => user ? doc(firestore, "users", user.uid) : null, [user, firestore]);
   const { data: userData, isLoading: isUserLoading } = useDoc<UserAccount>(userDocRef);
 
+  const userId = user?.email?.split('@')[0].toUpperCase();
 
   const handleLogout = async () => {
     try {
@@ -51,27 +54,31 @@ export default function ProfilePage() {
     }
   };
 
-
   const menuItems = [
     {
-      icon: Settings,
-      text: "App Settings",
+      icon: BookCopy,
+      text: "Ledger Logs",
       href: "#",
     },
     {
-      icon: UserIcon,
-      text: "Edit Profile",
+      icon: Receipt,
+      text: "Margin",
       href: "#",
     },
     {
-      icon: Landmark,
-      text: "Bank details",
+      icon: KeyRound,
+      text: "Change Password",
       href: "#",
     },
     {
-      icon: Info,
-      text: "About us",
-      href: "/about",
+      icon: FileCog,
+      text: "Scripts Setting",
+      href: "#",
+    },
+    {
+      icon: FileText,
+      text: "Reports",
+      href: "#",
     },
   ];
 
@@ -79,29 +86,44 @@ export default function ProfilePage() {
     <ProtectedRoute>
       <div className="flex min-h-screen flex-col">
         <header className="flex items-center justify-between p-4">
-          <div className="flex items-center gap-2">
-            <UserIcon className="h-6 w-6" />
-            <h1 className="text-xl font-bold">My Account</h1>
-          </div>
+          <h1 className="text-xl font-bold">Profile</h1>
+          <ChevronDown className="h-6 w-6" />
         </header>
         <main className="flex-1 flex-col bg-background p-4 pt-0">
           <Card className="mb-4">
               <CardContent className="p-4">
-                  <p className="text-sm text-muted-foreground">MARGIN AVAILABLE</p>
+                  <p className="text-sm text-muted-foreground">Margin Available</p>
                   {isUserLoading ? (
-                    <Skeleton className="h-8 w-48 mt-1" />
+                    <Skeleton className="h-8 w-32 mt-1" />
                   ) : (
-                    <p className="text-2xl font-bold">
+                    <p className="text-3xl font-bold">
                         {userData?.balance?.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }) ?? '₹0.00'}
                     </p>
                   )}
-                  <div className="flex gap-2 mt-4">
+                  <div className="flex gap-4 mt-4">
                     <Link href="/withdraw" className="flex-1">
-                      <Button className="w-full" variant="outline">Withdraw</Button>
+                      <Button className="w-full" variant="destructive">Withdraw</Button>
+                    </Link>
+                     <Link href="/funds" className="flex-1">
+                      <Button className="w-full">Deposit</Button>
                     </Link>
                   </div>
               </CardContent>
           </Card>
+          
+          <Card className="mb-4">
+            <CardContent className="p-4 flex justify-between items-center">
+                <div>
+                    <p className="text-sm text-muted-foreground">Userid</p>
+                    {isUserLoading ? <Skeleton className="h-6 w-24 mt-1" /> : <p className="font-semibold">{userId}</p>}
+                </div>
+                <div className="text-right">
+                    <p className="text-sm text-muted-foreground">Username</p>
+                    {isUserLoading ? <Skeleton className="h-6 w-32 mt-1" /> : <p className="font-semibold">{userData?.name}</p>}
+                </div>
+            </CardContent>
+          </Card>
+
 
           <Card className="overflow-hidden">
             <CardContent className="p-0">
@@ -109,12 +131,8 @@ export default function ProfilePage() {
                 {menuItems.map((item) => (
                   <li key={item.text}>
                     <Link href={item.href}>
-                      <div className="flex cursor-pointer items-center justify-between p-4 hover:bg-muted/50">
-                        <div className="flex items-center gap-4">
-                          <item.icon className="h-5 w-5 text-muted-foreground" />
-                          <span className="text-base">{item.text}</span>
-                        </div>
-                        <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                      <div className="flex cursor-pointer items-center p-4 hover:bg-muted/50">
+                        <span className="text-base">{item.text}</span>
                       </div>
                     </Link>
                   </li>
