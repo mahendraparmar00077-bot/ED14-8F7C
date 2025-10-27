@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState } from 'react';
@@ -81,24 +79,6 @@ export default function FundsPage() {
             </header>
 
             <main className="flex-1 p-4 space-y-4">
-                <Card>
-                   <CardContent className="p-4">
-                        <div className="flex justify-between items-center">
-                            <span className="text-muted-foreground flex items-center gap-2">
-                                <Wallet className="h-5 w-5" />
-                                Available Balance
-                            </span>
-                            {isUserLoading ? (
-                                <Skeleton className="h-8 w-32" />
-                            ) : (
-                                <span className="text-lg font-bold">
-                                    {userData?.balance?.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }) ?? '₹0.00'}
-                                </span>
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
-
                 <Card>
                     <CardContent className="space-y-4 text-center p-4">
                         <div className="flex justify-center">
