@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState } from 'react';
@@ -41,8 +40,8 @@ export default function FundsPage() {
 
     const handleAddFunds = () => {
         const amount = parseFloat(addAmount);
-        if (isNaN(amount) || amount < 100) {
-            toast({ variant: "destructive", title: "Invalid Amount", description: "Minimum deposit is ₹100." });
+        if (isNaN(amount) || amount < 500) {
+            toast({ variant: "destructive", title: "Invalid Amount", description: "Minimum deposit is ₹500." });
             return;
         }
 
@@ -123,7 +122,7 @@ export default function FundsPage() {
                     </div>
                     <div className="flex justify-between items-center text-sm">
                         <p className="text-muted-foreground">Minimum Deposit Amount:</p>
-                        <p className="font-semibold text-foreground">₹100</p>
+                        <p className="font-semibold text-foreground">₹500</p>
                     </div>
                 </div>
 
