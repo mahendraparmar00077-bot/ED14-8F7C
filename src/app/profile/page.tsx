@@ -105,9 +105,6 @@ export default function ProfilePage() {
                     <Link href="/withdraw" className="flex-1">
                       <Button className="w-full" variant="outline">Withdraw</Button>
                     </Link>
-                     <Link href="/funds" className="flex-1">
-                      <Button className="w-full">Add Funds</Button>
-                    </Link>
                   </div>
               </CardContent>
           </Card>
