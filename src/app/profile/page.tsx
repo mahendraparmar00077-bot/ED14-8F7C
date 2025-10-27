@@ -34,7 +34,7 @@ export default function ProfilePage() {
     },
     {
       icon: UserIcon,
-      text: "Profile",
+      text: "Edit Profile",
       href: "#",
     },
     {
