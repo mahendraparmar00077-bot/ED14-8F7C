@@ -4,8 +4,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Secure App',
-  description: 'Securely create and access your account.',
+  title: 'TradePlus',
+  description: 'Your platform for seamless trading.',
 };
 
 export default function RootLayout({
