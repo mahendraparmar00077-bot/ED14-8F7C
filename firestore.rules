@@ -1,75 +1,106 @@
 /**
- * @fileoverview Firestore Security Rules for the Secure Account Access application.
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model, where each user can only
- * access their own data. This is achieved through path-based authorization.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for the Secure Account Access application.
+ * All data is nested under /users/{userId}, ensuring that users can only access their own data.
  *
  * Data Structure:
- * User account data is stored under the `/users/{userId}` path, where `{userId}`
- * corresponds to the Firebase Authentication UID of the user.
+ * - /users/{userId}: Stores user account information.
+ * - /users/{userId}/orders/{orderId}: Stores a user's trade orders.
+ * - /users/{userId}/positions/{positionId}: Stores a user's active positions.
  *
  * Key Security Decisions:
- * - Users can only create, read, update, and delete their own user account documents.
- * - Listing all users is disallowed.
- * - The rules validate that the `id` field within the document matches the `userId`
- *   in the path to prevent unauthorized data manipulation.
- *
- * Denormalization for Authorization:
- * The `id` field of the UserAccount entity MUST match the `userId` in the path `/users/{userId}`. This is enforced on `create` and `update` operations to ensure that
- * only the correct user can own the document.
- *
- * Structural Segregation:
- * All user data is stored under the /users/{userId} path, ensuring clear segregation
- * and preventing accidental public exposure of private user information.
+ * - Users can only create their own user document using their UID.
+ * - Users can only read and write data within their own /users/{userId} data tree.
+ * - Listing of users is disallowed.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Manages user account information, enforcing strict user ownership.
-     * @path /users/{userId}
-     * @allow (create) - User with UID 'user_abc' can create a document at /users/user_abc with matching id field.
-     * @allow (get) - User with UID 'user_abc' can read the document at /users/user_abc.
-     * @allow (update) - User with UID 'user_abc' can update the document at /users/user_abc.
-     * @allow (delete) - User with UID 'user_abc' can delete the document at /users/user_abc.
-     * @deny (create) - User with UID 'user_xyz' cannot create a document at /users/user_abc.
-     * @deny (get) - User with UID 'user_xyz' cannot read the document at /users/user_abc.
-     * @deny (update) - User with UID 'user_xyz' cannot update the document at /users/user_abc.
-     * @deny (delete) - User with UID 'user_xyz' cannot delete the document at /users/user_abc.
-     * @principle Enforces document ownership for all operations.
+     * @description Checks if the current user is signed in.
      */
-    match /users/{userId} {
-      // Allows a user to read their own profile.
-      allow get: if isOwner(userId);
-      // Allows a user to list their own (single) document.  Effectively disables listing.
-      allow list: if isOwner(userId);
-
-      // Allows a user to create their own profile, enforcing that the ID matches the userId.
-      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.data.id == userId;
-
-      // Allows a user to update their own profile, enforcing immutability of the ID.
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-
-      // Allows a user to delete their own profile.
-      allow delete: if isExistingOwner(userId);
-    }
-
-    // --- Helper functions ---
-    // Returns true if the user is signed in.
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Returns true if the user is the owner of the document, based on the userId.
+    /**
+     * @description Checks if the current user's UID matches the provided userId.
+     * @param {string} userId - The user ID to compare against.
+     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Returns true if the user is the owner of the EXISTING document
+    /**
+     * @description Checks if the current user is the owner of the existing document.
+     * @param {string} userId - The user ID to compare against.
+     */
     function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Enforces user-ownership for the /users/{userId} document.
+     * @path /databases/{database}/documents/users/{userId}
+     * @allow (create) - A user with UID 'user123' can create their own user document at /users/user123.
+     * @deny (create) - A user with UID 'user123' cannot create a user document at /users/user456.
+     * @allow (get) - A user with UID 'user123' can get their own user document at /users/user123.
+     * @deny (get) - A user with UID 'user123' cannot get a user document at /users/user456.
+     * @allow (update) - A user with UID 'user123' can update their own user document at /users/user123.
+     * @deny (update) - A user with UID 'user123' cannot update a user document at /users/user456.
+     * @allow (delete) - A user with UID 'user123' can delete their own user document at /users/user123.
+     * @deny (delete) - A user with UID 'user123' cannot delete a user document at /users/user456.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId} {
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow get: if isOwner(userId);
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+      allow list: if false;
+    }
+
+    /**
+     * @description Enforces user-ownership for the /users/{userId}/orders/{orderId} document.
+     * @path /databases/{database}/documents/users/{userId}/orders/{orderId}
+     * @allow (create) - A user with UID 'user123' can create an order document under their user document.
+     * @deny (create) - A user with UID 'user123' cannot create an order document under another user's document.
+     * @allow (get) - A user with UID 'user123' can get an order document under their user document.
+     * @deny (get) - A user with UID 'user123' cannot get an order document under another user's document.
+     * @allow (update) - A user with UID 'user123' can update an order document under their user document.
+     * @deny (update) - A user with UID 'user123' cannot update an order document under another user's document.
+     * @allow (delete) - A user with UID 'user123' can delete an order document under their user document.
+     * @deny (delete) - A user with UID 'user123' cannot delete an order document under another user's document.
+     * @principle Restricts access to a user's own orders.
+     */
+    match /users/{userId}/orders/{orderId} {
+      allow create: if isOwner(userId);
+      allow get: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+      allow list: if isOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-ownership for the /users/{userId}/positions/{positionId} document.
+     * @path /databases/{database}/documents/users/{userId}/positions/{positionId}
+     * @allow (create) - A user with UID 'user123' can create a position document under their user document.
+     * @deny (create) - A user with UID 'user123' cannot create a position document under another user's document.
+     * @allow (get) - A user with UID 'user123' can get a position document under their user document.
+     * @deny (get) - A user with UID 'user123' cannot get a position document under another user's document.
+     * @allow (update) - A user with UID 'user123' can update a position document under their user document.
+     * @deny (update) - A user with UID 'user123' cannot update a position document under another user's document.
+     * @allow (delete) - A user with UID 'user123' can delete a position document under their user document.
+     * @deny (delete) - A user with UID 'user123' cannot delete a position document under another user's document.
+     * @principle Restricts access to a user's own positions.
+     */
+    match /users/{userId}/positions/{positionId} {
+      allow create: if isOwner(userId);
+      allow get: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+      allow list: if isOwner(userId);
     }
   }
 }
