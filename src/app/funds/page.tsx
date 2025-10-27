@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Wallet, Copy, FileText } from "lucide-react";
 import Link from "next/link";
-import { useDoc, useFirestore, useMemoFirebase, useUser, updateDocumentNonBlocking } from "@/firebase";
+import { useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,6 +23,7 @@ export default function FundsPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const [addAmount, setAddAmount] = useState('');
+    const [screenshot, setScreenshot] = useState<File | null>(null);
     
     const companyUpiId = 'yespay.bizsbiz120902@yesbankltd';
 
@@ -39,17 +40,31 @@ export default function FundsPage() {
 
     const handleAddFunds = () => {
         const amount = parseFloat(addAmount);
-        if (isNaN(amount) || amount <= 0) {
-            toast({ variant: "destructive", title: "Invalid Amount", description: "Please enter a positive number." });
+        if (isNaN(amount) || amount < 100) {
+            toast({ variant: "destructive", title: "Invalid Amount", description: "Minimum deposit is ₹100." });
             return;
         }
 
-        if (!userDocRef || !userData) return;
+        if (!screenshot) {
+            toast({ variant: "destructive", title: "Screenshot Required", description: "Please upload a payment screenshot." });
+            return;
+        }
 
-        const newBalance = (userData.balance || 0) + amount;
-        updateDocumentNonBlocking(userDocRef, { balance: newBalance });
-        toast({ title: "Funds Added", description: `${amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })} added successfully.` });
+        // In a real app, you'd upload the screenshot and create a "deposit_request" record in Firestore.
+        // An admin would then review and approve it.
+        // For this demo, we'll just show a success message.
+        
+        toast({ 
+            title: "Deposit Request Submitted", 
+            description: `Your request to add ${amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })} is under review.` 
+        });
+
+        // Reset the form
         setAddAmount('');
+        setScreenshot(null);
+        // Clear the file input visually
+        const fileInput = document.getElementById('screenshot') as HTMLInputElement;
+        if (fileInput) fileInput.value = '';
     };
 
 
@@ -133,7 +148,11 @@ export default function FundsPage() {
                         </div>
                         <div className="space-y-2">
                              <Label htmlFor="screenshot">Transaction Screenshot</Label>
-                             <Input id="screenshot" type="file" />
+                             <Input 
+                                id="screenshot" 
+                                type="file" 
+                                onChange={(e) => setScreenshot(e.target.files ? e.target.files[0] : null)}
+                             />
                              <p className="text-xs text-muted-foreground pt-1">Upload screenshot of payment</p>
                         </div>
                         <Button className="w-full" onClick={handleAddFunds}>Add to Account</Button>
@@ -143,4 +162,3 @@ export default function FundsPage() {
         </div>
     );
 }
-
