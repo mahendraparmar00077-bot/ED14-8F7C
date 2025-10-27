@@ -54,7 +54,7 @@ export default function ProfilePage() {
       <header className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
           <UserIcon className="h-6 w-6" />
-          <h1 className="text-xl font-bold">{user.name}</h1>
+          <h1 className="text-xl font-bold">My Account</h1>
         </div>
       </header>
       <main className="flex-1 flex-col bg-background p-4 pt-0">
@@ -77,20 +77,6 @@ export default function ProfilePage() {
         </Card>
 
         <Card className="overflow-hidden">
-          <CardHeader className="bg-muted/50 p-4">
-            <div className="flex items-center gap-4">
-              <Avatar className="h-16 w-16 border-2 border-background">
-                <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback>
-                  <UserIcon className="h-8 w-8" />
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <CardTitle className="text-xl font-bold">{user.name}</CardTitle>
-                <p className="text-sm text-muted-foreground">{user.email}</p>
-              </div>
-            </div>
-          </CardHeader>
           <CardContent className="p-0">
             <ul className="divide-y">
               {menuItems.map((item) => (
