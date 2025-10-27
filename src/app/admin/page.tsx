@@ -6,6 +6,7 @@ import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { Shield, User } from "lucide-react";
 import { ManageBalanceDialog } from "@/components/admin/manage-balance-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface UserAccount {
   id: string;
@@ -49,9 +50,15 @@ export default function AdminPage() {
                 </TableHeader>
                 <TableBody>
                   {isLoading ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center">Loading users...</TableCell>
-                    </TableRow>
+                     Array.from({ length: 3 }).map((_, i) => (
+                        <TableRow key={i}>
+                            <TableCell><Skeleton className="h-8 w-32" /></TableCell>
+                            <TableCell><Skeleton className="h-8 w-48" /></TableCell>
+                            <TableCell><Skeleton className="h-8 w-24" /></TableCell>
+                            <TableCell className="text-right"><Skeleton className="h-8 w-24 ml-auto" /></TableCell>
+                            <TableCell className="text-center"><Skeleton className="h-8 w-32 mx-auto" /></TableCell>
+                        </TableRow>
+                     ))
                   ) : users && users.length > 0 ? (
                     users.map((user) => (
                       <TableRow key={user.id}>
@@ -63,7 +70,7 @@ export default function AdminPage() {
                             <span className="font-medium">{user.name}</span>
                           </div>
                         </TableCell>
-                        <TableCell>{user.id}@tradeplus.com</TableCell>
+                        <TableCell>{`${user.id.substring(0, 10).toLowerCase()}@tradeplus.com`}</TableCell>
                         <TableCell>{user.mobileNumber}</TableCell>
                         <TableCell className="text-right font-medium">
                           {user.balance.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
