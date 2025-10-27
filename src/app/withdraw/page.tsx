@@ -65,12 +65,12 @@ export default function WithdrawPage() {
         <div className="flex flex-col">
             <header className="flex items-center justify-between border-b bg-background p-4 sticky top-0 z-10">
                 <div className='flex items-center gap-4'>
-                    <Link href="/profile" passHref>
+                    <Link href="/funds" passHref>
                         <Button variant="ghost" size="icon">
                             <ArrowLeft />
                         </Button>
                     </Link>
-                    <h1 className="text-xl font-bold">Request</h1>
+                    <h1 className="text-xl font-bold">Funds</h1>
                 </div>
                 <Button variant="ghost" size="icon">
                     <ChevronDown />
