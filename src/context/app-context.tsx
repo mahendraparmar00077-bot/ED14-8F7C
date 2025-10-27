@@ -64,17 +64,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         
         const totalQuantity = existingPosition.quantity + newPosition.quantity;
         const totalInvestedValue = (existingPosition.invested * existingPosition.quantity) + (newPosition.invested * newPosition.quantity);
+        const newAveragePrice = totalInvestedValue / totalQuantity;
         
         existingPosition.quantity = totalQuantity;
-        existingPosition.invested = totalInvestedValue / totalQuantity;
+        existingPosition.invested = newAveragePrice;
         existingPosition.ltp = newPosition.ltp;
         
         if (existingPosition.type === "BUY") {
-            existingPosition.pnl = (newPosition.ltp - existingPosition.invested) * totalQuantity;
+            existingPosition.pnl = (newPosition.ltp - newAveragePrice) * totalQuantity;
         } else { // SELL
-            existingPosition.pnl = (existingPosition.invested - newPosition.ltp) * totalQuantity;
+            existingPosition.pnl = (newAveragePrice - newPosition.ltp) * totalQuantity;
         }
-
 
         return updatedPositions;
       } else {
