@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Wallet, CreditCard } from "lucide-react";
+import { ArrowLeft, Wallet, Copy } from "lucide-react";
 import Link from "next/link";
 import { useDoc, useFirestore, useMemoFirebase, useUser, updateDocumentNonBlocking } from "@/firebase";
 import { doc } from 'firebase/firestore';
@@ -21,11 +21,20 @@ export default function FundsPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const [addAmount, setAddAmount] = useState('');
-    const [upiId, setUpiId] = useState('');
     const [withdrawAmount, setWithdrawAmount] = useState('');
+    
+    const companyUpiId = 'tradeplus@payment';
 
     const userDocRef = useMemoFirebase(() => user ? doc(firestore, "users", user.uid) : null, [user, firestore]);
     const { data: userData, isLoading: isUserLoading } = useDoc<UserAccount>(userDocRef);
+
+    const handleCopyToClipboard = () => {
+        navigator.clipboard.writeText(companyUpiId);
+        toast({
+            title: "Copied to clipboard!",
+            description: "UPI ID has been copied successfully.",
+        });
+    };
 
     const handleAddFunds = () => {
         const amount = parseFloat(addAmount);
@@ -33,17 +42,13 @@ export default function FundsPage() {
             toast({ variant: "destructive", title: "Invalid Amount", description: "Please enter a positive number." });
             return;
         }
-        if (!upiId) {
-            toast({ variant: "destructive", title: "UPI ID Required", description: "Please enter your UPI ID." });
-            return;
-        }
+
         if (!userDocRef || !userData) return;
 
         const newBalance = (userData.balance || 0) + amount;
         updateDocumentNonBlocking(userDocRef, { balance: newBalance });
         toast({ title: "Funds Added", description: `${amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })} added successfully.` });
         setAddAmount('');
-        setUpiId('');
     };
 
     const handleWithdrawFunds = () => {
@@ -111,17 +116,12 @@ export default function FundsPage() {
                             />
                         </div>
                          <div className="space-y-2">
-                            <Label htmlFor="upi-id">UPI ID</Label>
-                             <div className="relative flex items-center">
-                                <CreditCard className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                                <Input 
-                                    id="upi-id" 
-                                    type="text" 
-                                    placeholder="yourname@bank"
-                                    value={upiId}
-                                    onChange={(e) => setUpiId(e.target.value)}
-                                    className="pl-10"
-                                />
+                            <Label htmlFor="upi-id">Pay to this UPI ID</Label>
+                             <div className="flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2">
+                                <span className="flex-1 text-sm text-muted-foreground">{companyUpiId}</span>
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleCopyToClipboard}>
+                                    <Copy className="h-4 w-4" />
+                                </Button>
                              </div>
                         </div>
                         <Button className="w-full" onClick={handleAddFunds}>Add to Account</Button>
