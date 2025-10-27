@@ -6,21 +6,13 @@ import { Search, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useAppState, type WatchlistItemData } from "@/context/app-context";
 
-type WatchlistItemData = {
-  name: string;
-  expiry: string;
-  price: number;
-  change: number;
-  changePercent: number;
-  isPositive: boolean;
-  initialPrice: number;
-};
 
 type WatchlistItemProps = {
   item: WatchlistItemData;
-  onBuy: (name: string) => void;
-  onSell: (name: string) => void;
+  onBuy: (item: WatchlistItemData) => void;
+  onSell: (item: WatchlistItemData) => void;
 };
 
 function WatchlistItem({ item, onBuy, onSell }: WatchlistItemProps) {
@@ -35,7 +27,7 @@ function WatchlistItem({ item, onBuy, onSell }: WatchlistItemProps) {
           variant="destructive"
           size="sm"
           className="w-16"
-          onClick={() => onSell(item.name)}
+          onClick={() => onSell(item)}
         >
           SELL
         </Button>
@@ -54,7 +46,7 @@ function WatchlistItem({ item, onBuy, onSell }: WatchlistItemProps) {
           variant="default"
           size="sm"
           className="w-16 bg-green-600 hover:bg-green-700"
-          onClick={() => onBuy(item.name)}
+          onClick={() => onBuy(item)}
         >
           BUY
         </Button>
@@ -72,6 +64,7 @@ const initialWatchlistItems: WatchlistItemData[] = [
     changePercent: -1.19,
     isPositive: false,
     initialPrice: 22842.75,
+    exchange: "NSE",
   },
   {
     name: "BANKNIFTY",
@@ -81,6 +74,7 @@ const initialWatchlistItems: WatchlistItemData[] = [
     changePercent: 0.17,
     isPositive: true,
     initialPrice: 48480.25,
+    exchange: "NSE",
   },
 ];
 
@@ -93,6 +87,7 @@ const availableStocks: WatchlistItemData[] = [
     changePercent: 0.87,
     isPositive: true,
     initialPrice: 2924.65,
+    exchange: "NSE",
   },
   {
     name: "TCS",
@@ -102,6 +97,7 @@ const availableStocks: WatchlistItemData[] = [
     changePercent: -0.32,
     isPositive: false,
     initialPrice: 3863.05,
+    exchange: "NSE",
   },
   {
     name: "HDFCBANK",
@@ -111,11 +107,13 @@ const availableStocks: WatchlistItemData[] = [
     changePercent: 0.37,
     isPositive: true,
     initialPrice: 1514.8,
+    exchange: "NSE",
   },
 ];
 
 export function Watchlist() {
   const { toast } = useToast();
+  const { addOrder, addPosition } = useAppState();
   const [watchlistItems, setWatchlistItems] =
     useState<WatchlistItemData[]>(initialWatchlistItems);
   const [searchTerm, setSearchTerm] = useState("");
@@ -143,17 +141,40 @@ export function Watchlist() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleBuy = (name: string) => {
+  const handleBuy = (item: WatchlistItemData) => {
+    addOrder({
+      type: "BUY",
+      name: item.name,
+      status: "COMPLETED",
+      exchange: item.exchange,
+      quantity: 1,
+      price: item.price,
+    });
+    addPosition({
+      quantity: 1,
+      name: item.name,
+      pnl: (item.price - item.initialPrice) * 1,
+      ltp: item.price,
+      invested: item.initialPrice,
+    });
     toast({
       title: "Order Placed",
-      description: `Successfully placed a BUY order for ${name}.`,
+      description: `Successfully placed a BUY order for ${item.name}.`,
     });
   };
 
-  const handleSell = (name: string) => {
+  const handleSell = (item: WatchlistItemData) => {
+    addOrder({
+      type: "SELL",
+      name: item.name,
+      status: "COMPLETED",
+      exchange: item.exchange,
+      quantity: 1,
+      price: item.price,
+    });
     toast({
       title: "Order Placed",
-      description: `Successfully placed a SELL order for ${name}.`,
+      description: `Successfully placed a SELL order for ${item.name}.`,
       variant: "destructive",
     });
   };

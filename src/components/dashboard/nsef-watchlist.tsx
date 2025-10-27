@@ -4,21 +4,13 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
+import { useAppState, type WatchlistItemData } from "@/context/app-context";
 
-type WatchlistItemData = {
-  name: string;
-  expiry: string;
-  price: number;
-  change: number;
-  changePercent: number;
-  isPositive: boolean;
-  initialPrice: number;
-};
 
 type WatchlistItemProps = {
   item: WatchlistItemData;
-  onBuy: (name: string) => void;
-  onSell: (name: string) => void;
+  onBuy: (item: WatchlistItemData) => void;
+  onSell: (item: WatchlistItemData) => void;
 };
 
 function WatchlistItem({ item, onBuy, onSell }: WatchlistItemProps) {
@@ -33,7 +25,7 @@ function WatchlistItem({ item, onBuy, onSell }: WatchlistItemProps) {
           variant="destructive"
           size="sm"
           className="w-16"
-          onClick={() => onSell(item.name)}
+          onClick={() => onSell(item)}
         >
           SELL
         </Button>
@@ -52,7 +44,7 @@ function WatchlistItem({ item, onBuy, onSell }: WatchlistItemProps) {
           variant="default"
           size="sm"
           className="w-16 bg-green-600 hover:bg-green-700"
-          onClick={() => onBuy(item.name)}
+          onClick={() => onBuy(item)}
         >
           BUY
         </Button>
@@ -70,6 +62,7 @@ const initialNseFutContracts: WatchlistItemData[] = [
     changePercent: 0.21,
     isPositive: true,
     initialPrice: 23500.6,
+    exchange: "NSE",
   },
   {
     name: "BANKNIFTY FUT",
@@ -79,6 +72,7 @@ const initialNseFutContracts: WatchlistItemData[] = [
     changePercent: -0.29,
     isPositive: false,
     initialPrice: 51901.1,
+    exchange: "NSE",
   },
   {
     name: "FINNIFTY FUT",
@@ -88,6 +82,7 @@ const initialNseFutContracts: WatchlistItemData[] = [
     changePercent: 0.11,
     isPositive: true,
     initialPrice: 22955.3,
+    exchange: "NSE",
   },
   {
     name: "MIDCPNIFTY FUT",
@@ -97,11 +92,13 @@ const initialNseFutContracts: WatchlistItemData[] = [
     changePercent: -0.25,
     isPositive: false,
     initialPrice: 12231.3,
+    exchange: "NSE",
   },
 ];
 
 export function NsefutWatchlist() {
   const { toast } = useToast();
+  const { addOrder, addPosition } = useAppState();
   const [contracts, setContracts] =
     useState<WatchlistItemData[]>(initialNseFutContracts);
 
@@ -127,17 +124,40 @@ export function NsefutWatchlist() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleBuy = (name: string) => {
+  const handleBuy = (item: WatchlistItemData) => {
+    addOrder({
+      type: "BUY",
+      name: item.name,
+      status: "COMPLETED",
+      exchange: item.exchange,
+      quantity: 1,
+      price: item.price,
+    });
+    addPosition({
+      quantity: 1,
+      name: item.name,
+      pnl: (item.price - item.initialPrice) * 1,
+      ltp: item.price,
+      invested: item.initialPrice,
+    });
     toast({
       title: "Order Placed",
-      description: `Successfully placed a BUY order for ${name}.`,
+      description: `Successfully placed a BUY order for ${item.name}.`,
     });
   };
 
-  const handleSell = (name: string) => {
+  const handleSell = (item: WatchlistItemData) => {
+     addOrder({
+      type: "SELL",
+      name: item.name,
+      status: "COMPLETED",
+      exchange: item.exchange,
+      quantity: 1,
+      price: item.price,
+    });
     toast({
       title: "Order Placed",
-      description: `Successfully placed a SELL order for ${name}.`,
+      description: `Successfully placed a SELL order for ${item.name}.`,
       variant: "destructive",
     });
   };
