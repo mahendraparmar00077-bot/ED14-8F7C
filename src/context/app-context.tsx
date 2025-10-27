@@ -36,6 +36,7 @@ type AppState = {
   positions: Position[];
   addOrder: (order: Order) => void;
   addPosition: (position: Position) => void;
+  removePosition: (positionName: string) => void;
 };
 
 const AppContext = createContext<AppState | undefined>(undefined);
@@ -75,8 +76,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
+  const removePosition = (positionName: string) => {
+    setPositions((prevPositions) =>
+      prevPositions.filter((p) => p.name !== positionName)
+    );
+  };
+
   return (
-    <AppContext.Provider value={{ executedOrders, positions, addOrder, addPosition }}>
+    <AppContext.Provider value={{ executedOrders, positions, addOrder, addPosition, removePosition }}>
       {children}
     </AppContext.Provider>
   );

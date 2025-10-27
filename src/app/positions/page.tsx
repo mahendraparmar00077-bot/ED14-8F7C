@@ -2,12 +2,32 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { useAppState } from "@/context/app-context";
+import { useAppState, Position } from "@/context/app-context";
 import { Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 export default function PositionsPage() {
-  const { positions } = useAppState();
+  const { positions, removePosition, addOrder } = useAppState();
+  const { toast } = useToast();
   const totalPnl = positions.reduce((acc, pos) => acc + pos.pnl, 0);
+
+  const handleExit = (position: Position) => {
+    removePosition(position.name);
+    addOrder({
+      type: "SELL",
+      name: position.name,
+      status: "COMPLETED",
+      exchange: "NSE", // Assuming NSE, might need to be dynamic
+      quantity: position.quantity,
+      price: position.ltp,
+    });
+    toast({
+      title: "Position Exited",
+      description: `Successfully exited your position in ${position.name}.`,
+      variant: "destructive",
+    });
+  };
 
   return (
     <div className="flex flex-col">
@@ -52,7 +72,7 @@ export default function PositionsPage() {
                       </p>
                     </div>
                     <p className="font-semibold mb-2">{position.name}</p>
-                    <div className="flex justify-between items-center text-sm">
+                    <div className="flex justify-between items-center text-sm mb-4">
                         <div>
                             <span className="text-muted-foreground">LTP </span>
                             <span>{position.ltp.toFixed(2)}</span>
@@ -62,6 +82,14 @@ export default function PositionsPage() {
                             <span>{position.invested.toFixed(2)}</span>
                         </div>
                     </div>
+                     <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => handleExit(position)}
+                    >
+                      Exit
+                    </Button>
                   </CardContent>
                 </Card>
               ))}
