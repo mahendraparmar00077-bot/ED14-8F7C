@@ -33,9 +33,8 @@ export default function FundsPage() {
             <main className="flex-1 p-4 space-y-4">
                 <Card>
                     <CardContent className="p-6">
-                        <p className="text-sm text-muted-foreground">Available Balance</p>
                         {isUserLoading ? (
-                            <Skeleton className="h-8 w-32 mt-1" />
+                            <Skeleton className="h-8 w-32" />
                         ) : (
                             <p className="text-2xl font-bold">
                                 {userData?.balance?.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }) ?? '₹0.00'}
