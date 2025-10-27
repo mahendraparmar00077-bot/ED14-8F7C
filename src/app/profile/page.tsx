@@ -8,7 +8,6 @@ import {
   Landmark,
   Settings,
   User as UserIcon,
-  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
@@ -55,11 +54,6 @@ export default function ProfilePage() {
 
   const menuItems = [
     {
-      icon: Wallet,
-      text: "Funds",
-      href: "/funds",
-    },
-    {
       icon: Settings,
       text: "App Settings",
       href: "#",
@@ -102,9 +96,6 @@ export default function ProfilePage() {
                     </p>
                   )}
                   <div className="flex gap-2 mt-4">
-                    <Link href="/funds" className="flex-1">
-                      <Button className="w-full">Deposit</Button>
-                    </Link>
                     <Link href="/withdraw" className="flex-1">
                       <Button className="w-full" variant="outline">Withdraw</Button>
                     </Link>
