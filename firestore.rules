@@ -2,148 +2,114 @@
  * @fileoverview Firestore Security Rules for Secure Account Access.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for all data. Each user can only access their own data,
- * and no data can be accessed without authentication. All data is nested under /users/{userId},
- * ensuring clear ownership.
+ * This ruleset enforces a strict user-ownership model for all data. Each user can only access their own data.
  *
  * Data Structure:
- * All data is nested under /users/{userId}, which helps enforce a strong ownership model.
+ * All data is nested under /users/{userId}, which represents the user's account.
  *
  * Key Security Decisions:
- * - User listing is disallowed.
- * - Write operations are heavily restricted to prevent unauthorized modifications.
- * - Timestamp fields are not validated in this prototype phase for rapid iteration.
+ * - Users can only read and write their own user document and data within their own subcollections.
+ * - There are no public collections or shared documents in this data model.
+ * - Listing other user's data or user accounts is disallowed.
  *
  * Denormalization for Authorization:
- * To simplify rules and improve performance, the rules rely on the `request.auth.uid` being equal to the `userId`
- * path parameter to determine ownership. No additional `get()` calls are needed.
+ * To avoid `get()` calls in rules, data is denormalized such that ownership can be checked locally.
+ * For instance, the `userId` is encoded in the path for all documents under `/users/{userId}`.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Protects user account information.
+     * @description Controls access to user account documents. Only the authenticated user can read or write their own account.
      * @path /users/{userId}
-     * @allow (create) User with UID 'user123' can create their own account.
-     * @allow (get) User with UID 'user123' can read their own account.
-     * @allow (update) User with UID 'user123' can update their own account.
-     * @allow (delete) User with UID 'user123' can delete their own account.
-     * @deny (create) User with UID 'user456' cannot create an account for 'user123'.
-     * @deny (get) User with UID 'user456' cannot read 'user123' account.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get) Authenticated user reading their own profile: `request.auth.uid == userId`
+     * @allow (create) Authenticated user creating their own profile: `request.auth.uid == userId`
+     * @allow (update) Authenticated user updating their own profile: `request.auth.uid == userId`
+     * @allow (delete) Authenticated user deleting their own profile: `request.auth.uid == userId`
+     * @deny (get) Authenticated user reading another user's profile: `request.auth.uid != userId`
+     * @deny (create) Authenticated user creating another user's profile: `request.auth.uid != userId`
+     * @deny (update) Authenticated user updating another user's profile: `request.auth.uid != userId`
+     * @deny (delete) Authenticated user deleting another user's profile: `request.auth.uid != userId`
+     * @principle Enforces document ownership for reads and writes.  Also validates the path matches the document's internal user ID.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
         return request.auth.uid == userId;
       }
-
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
-      allow list: if false; // User listing is not allowed.
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
-    }
 
     /**
-     * @description Protects user orders.
+     * @description Controls access to a user's trade orders. Only the authenticated user can read or write their own orders.
      * @path /users/{userId}/orders/{orderId}
-     * @allow (create) User 'user123' can create an order under their account.
-     * @allow (get) User 'user123' can read an order under their account.
-     * @allow (update) User 'user123' can update an order under their account.
-     * @allow (delete) User 'user123' can delete an order under their account.
-     * @deny (create) User 'user456' cannot create an order for 'user123'.
-     * @deny (get) User 'user456' cannot read 'user123' order.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get) Authenticated user reading their own order: `request.auth.uid == userId`
+     * @allow (create) Authenticated user creating their own order: `request.auth.uid == userId`
+     * @allow (update) Authenticated user updating their own order: `request.auth.uid == userId`
+     * @allow (delete) Authenticated user deleting their own order: `request.auth.uid == userId`
+     * @deny (get) Authenticated user reading another user's order: `request.auth.uid != userId`
+     * @deny (create) Authenticated user creating another user's order: `request.auth.uid != userId`
+     * @deny (update) Authenticated user updating another user's order: `request.auth.uid != userId`
+     * @deny (delete) Authenticated user deleting another user's order: `request.auth.uid != userId`
+     * @principle Enforces document ownership for reads and writes.
      */
-    match /users/{userId}/orders/{orderId} {
-       function isSignedIn() {
-        return request.auth != null;
+      match /orders/{orderId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow update: if isExistingOwner(userId);
+        allow delete: if isExistingOwner(userId);
       }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
 
     /**
-     * @description Protects user positions.
+     * @description Controls access to a user's active positions. Only the authenticated user can read or write their own positions.
      * @path /users/{userId}/positions/{positionId}
-     * @allow (create) User 'user123' can create a position under their account.
-     * @allow (get) User 'user123' can read a position under their account.
-     * @allow (update) User 'user123' can update a position under their account.
-     * @allow (delete) User 'user123' can delete a position under their account.
-     * @deny (create) User 'user456' cannot create a position for 'user123'.
-     * @deny (get) User 'user456' cannot read 'user123' position.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get) Authenticated user reading their own position: `request.auth.uid == userId`
+     * @allow (create) Authenticated user creating their own position: `request.auth.uid == userId`
+     * @allow (update) Authenticated user updating their own position: `request.auth.uid == userId`
+     * @allow (delete) Authenticated user deleting their own position: `request.auth.uid == userId`
+     * @deny (get) Authenticated user reading another user's position: `request.auth.uid != userId`
+     * @deny (create) Authenticated user creating another user's position: `request.auth.uid != userId`
+     * @deny (update) Authenticated user updating another user's position: `request.auth.uid != userId`
+     * @deny (delete) Authenticated user deleting another user's position: `request.auth.uid != userId`
+     * @principle Enforces document ownership for reads and writes.
      */
-    match /users/{userId}/positions/{positionId} {
-       function isSignedIn() {
-        return request.auth != null;
+      match /positions/{positionId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow update: if isExistingOwner(userId);
+        allow delete: if isExistingOwner(userId);
       }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
 
     /**
-     * @description Protects user transactions.
+     * @description Controls access to a user's transactions. Only the authenticated user can read or write their own transactions.
      * @path /users/{userId}/transactions/{transactionId}
-     * @allow (create) User 'user123' can create a transaction under their account.
-     * @allow (get) User 'user123' can read a transaction under their account.
-     * @allow (update) User 'user123' can update a transaction under their account.
-     * @allow (delete) User 'user123' can delete a transaction under their account.
-     * @deny (create) User 'user456' cannot create a transaction for 'user123'.
-     * @deny (get) User 'user456' cannot read 'user123' transaction.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get) Authenticated user reading their own transaction: `request.auth.uid == userId`
+     * @allow (create) Authenticated user creating their own transaction: `request.auth.uid == userId`
+     * @allow (update) Authenticated user updating their own transaction: `request.auth.uid == userId`
+     * @allow (delete) Authenticated user deleting their own transaction: `request.auth.uid == userId`
+     * @deny (get) Authenticated user reading another user's transaction: `request.auth.uid != userId`
+     * @deny (create) Authenticated user creating another user's transaction: `request.auth.uid != userId`
+     * @deny (update) Authenticated user updating another user's transaction: `request.auth.uid != userId`
+     * @deny (delete) Authenticated user deleting another user's transaction: `request.auth.uid != userId`
+     * @principle Enforces document ownership for reads and writes.
      */
-    match /users/{userId}/transactions/{transactionId} {
-       function isSignedIn() {
-        return request.auth != null;
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow update: if isExistingOwner(userId);
+        allow delete: if isExistingOwner(userId);
       }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
     }
   }
 }
