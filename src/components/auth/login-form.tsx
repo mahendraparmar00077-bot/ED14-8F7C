@@ -16,9 +16,11 @@ import { Button } from "@/components/ui/button";
 import { PasswordInput } from "./password-input";
 import { AtSign, KeyRound } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
 
 export function LoginForm() {
   const { toast } = useToast();
+  const router = useRouter();
   const form = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -35,6 +37,7 @@ export function LoginForm() {
       description: "Welcome back!",
     });
     form.reset();
+    router.push('/dashboard');
   }
 
   return (
@@ -49,7 +52,7 @@ export function LoginForm() {
               <FormControl>
                 <div className="relative flex items-center">
                   <AtSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                  <Input placeholder="johndoe123" {...field} className="pl-10" />
+                  <Input placeholder="johndoe123" {...field} className="pl-10" suppressHydrationWarning />
                 </div>
               </FormControl>
               <FormMessage />

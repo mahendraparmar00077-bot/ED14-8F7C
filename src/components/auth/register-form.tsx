@@ -23,9 +23,11 @@ import {
   Gift,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
 
 export function RegisterForm() {
   const { toast } = useToast();
+  const router = useRouter();
   const form = useForm<RegisterSchema>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -47,6 +49,7 @@ export function RegisterForm() {
       description: "Welcome! Your account has been created.",
     });
     form.reset();
+    router.push('/dashboard');
   }
 
   return (
@@ -61,7 +64,7 @@ export function RegisterForm() {
               <FormControl>
                 <div className="relative flex items-center">
                   <User className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                  <Input placeholder="John Doe" {...field} className="pl-10" />
+                  <Input placeholder="John Doe" {...field} className="pl-10" suppressHydrationWarning/>
                   {touchedFields.name && !errors.name && (
                     <CheckCircle2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-green-500" />
                   )}
@@ -85,6 +88,7 @@ export function RegisterForm() {
                     placeholder="1234567890"
                     {...field}
                     className="pl-10"
+                    suppressHydrationWarning
                   />
                   {touchedFields.mobile && !errors.mobile && (
                     <CheckCircle2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-green-500" />
@@ -109,6 +113,7 @@ export function RegisterForm() {
                     placeholder="johndoe123"
                     {...field}
                     className="pl-10"
+                    suppressHydrationWarning
                   />
                   {touchedFields.userId && !errors.userId && (
                     <CheckCircle2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-green-500" />
@@ -153,7 +158,7 @@ export function RegisterForm() {
               <FormControl>
                 <div className="relative flex items-center">
                   <Gift className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                  <Input placeholder="SUMMER24" {...field} className="pl-10" />
+                  <Input placeholder="SUMMER24" {...field} className="pl-10" suppressHydrationWarning />
                 </div>
               </FormControl>
               <FormMessage />
