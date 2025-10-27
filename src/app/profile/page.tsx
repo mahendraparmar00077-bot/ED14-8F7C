@@ -102,7 +102,7 @@ export default function ProfilePage() {
                     </p>
                   )}
                   <div className="flex gap-2 mt-4">
-                    <Link href="/funds" className="flex-1">
+                    <Link href="/withdraw" className="flex-1">
                       <Button className="w-full" variant="outline">Withdraw</Button>
                     </Link>
                      <Link href="/funds" className="flex-1">
