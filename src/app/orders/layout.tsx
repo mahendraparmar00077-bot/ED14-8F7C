@@ -1,4 +1,5 @@
 import { BottomNav } from "@/components/dashboard/bottom-nav";
+import ProtectedRoute from "@/components/auth/protected-route";
 
 export default function OrdersLayout({
   children,
@@ -6,9 +7,11 @@ export default function OrdersLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col">
-      <main className="flex-1 pb-16">{children}</main>
-      <BottomNav />
-    </div>
+    <ProtectedRoute>
+      <div className="flex min-h-screen flex-col">
+        <main className="flex-1 pb-16">{children}</main>
+        <BottomNav />
+      </div>
+    </ProtectedRoute>
   );
 }
