@@ -1,4 +1,5 @@
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { NsefutWatchlist } from "@/components/dashboard/nsef-watchlist";
 import { Watchlist } from "@/components/dashboard/watchlist";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -20,7 +21,10 @@ export default function Dashboard() {
             </TabsTrigger>
           ))}
         </TabsList>
-        {marketTabs.map((tab) => (
+        <TabsContent value="NSEFUT">
+          <NsefutWatchlist />
+        </TabsContent>
+        {marketTabs.slice(1).map((tab) => (
           <TabsContent key={tab} value={tab}>
             <Watchlist />
           </TabsContent>
