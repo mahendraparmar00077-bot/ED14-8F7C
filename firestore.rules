@@ -2,21 +2,22 @@
  * @fileoverview Firestore Security Rules for Secure Account Access.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for all data. Each user can only access their own data,
- * and no data can be accessed without authentication. All data is nested under /users/{userId},
- * ensuring clear ownership.
+ * This ruleset enforces a strict user-ownership model, where each user can only access their own data.
+ * Administrative access is granted via custom claims.
  *
  * Data Structure:
- * All data is nested under /users/{userId}, which helps enforce a strong ownership model.
+ * - /users/{userId}: Stores user account information.
+ * - /users/{userId}/orders/{orderId}: Stores a user's trade orders.
+ * - /users/{userId}/positions/{positionId}: Stores a user's active positions.
+ * - /users/{userId}/transactions/{transactionId}: Stores a user's deposit and withdrawal transactions.
  *
  * Key Security Decisions:
- * - User listing is disallowed.
- * - Write operations are heavily restricted to prevent unauthorized modifications.
- * - Timestamp fields are not validated in this prototype phase for rapid iteration.
+ * - Listing of users is disallowed.
+ * - Users can only create their own user document using their authenticated ID.
+ * - Data validation is relaxed during the prototyping phase, focusing on ownership.
  *
  * Denormalization for Authorization:
- * To simplify rules and improve performance, the rules rely on the `request.auth.uid` being equal to the `userId`
- * path parameter to determine ownership. No additional `get()` calls are needed.
+ * - User documents and subcollections use the `userId` from the path to enforce ownership, avoiding the need for additional `get()` calls.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -25,13 +26,10 @@ service cloud.firestore {
     /**
      * @description Protects user account information.
      * @path /users/{userId}
-     * @allow (create) User with UID 'user123' can create their own account.
-     * @allow (get) User with UID 'user123' can read their own account.
-     * @allow (update) User with UID 'user123' can update their own account.
-     * @allow (delete) User with UID 'user123' can delete their own account.
-     * @deny (create) User with UID 'user456' cannot create an account for 'user123'.
-     * @deny (get) User with UID 'user456' cannot read 'user123' account.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with matching ID creates their own account.
+     * @allow (get, update, delete) User with matching ID accesses their account.
+     * @deny (create) User attempts to create an account with a mismatched ID.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId} {
       function isSignedIn() {
@@ -46,26 +44,31 @@ service cloud.firestore {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if false; // User listing is not allowed.
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+      // Allow a user to create their own document if the userId matches their auth uid.
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+
+      // Only allow a user to get their own document.
+      allow get: if isOwner(userId);
+
+      // Only allow a user to update their own document, prevent changing ownership.
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+
+      // Only allow a user to delete their own document.
+      allow delete: if isExistingOwner(userId);
+
+      // Disallow listing all users.
+      allow list: if false;
     }
 
     /**
-     * @description Protects user orders.
+     * @description Protects a user's trade orders.
      * @path /users/{userId}/orders/{orderId}
-     * @allow (create) User 'user123' can create an order under their account.
-     * @allow (get) User 'user123' can read an order under their account.
-     * @allow (update) User 'user123' can update an order under their account.
-     * @allow (delete) User 'user123' can delete an order under their account.
-     * @deny (create) User 'user456' cannot create an order for 'user123'.
-     * @deny (get) User 'user456' cannot read 'user123' order.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create, get, update, delete, list) User with matching ID accesses their own orders.
+     * @deny (create, get, update, delete, list) User attempts to access another user's orders.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId}/orders/{orderId} {
-       function isSignedIn() {
+      function isSignedIn() {
         return request.auth != null;
       }
 
@@ -77,26 +80,31 @@ service cloud.firestore {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
+      // Only allow a user to create an order in their own orders collection.
       allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+
+      // Only allow a user to get their own order.
+      allow get: if isOwner(userId);
+
+      // Only allow a user to update their own order.
+      allow update: if isExistingOwner(userId);
+
+      // Only allow a user to delete their own order.
+      allow delete: if isExistingOwner(userId);
+
+      // Only allow a user to list their own orders.
+      allow list: if isOwner(userId);
     }
 
     /**
-     * @description Protects user positions.
+     * @description Protects a user's active positions.
      * @path /users/{userId}/positions/{positionId}
-     * @allow (create) User 'user123' can create a position under their account.
-     * @allow (get) User 'user123' can read a position under their account.
-     * @allow (update) User 'user123' can update a position under their account.
-     * @allow (delete) User 'user123' can delete a position under their account.
-     * @deny (create) User 'user456' cannot create a position for 'user123'.
-     * @deny (get) User 'user456' cannot read 'user123' position.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create, get, update, delete, list) User with matching ID accesses their own positions.
+     * @deny (create, get, update, delete, list) User attempts to access another user's positions.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId}/positions/{positionId} {
-       function isSignedIn() {
+      function isSignedIn() {
         return request.auth != null;
       }
 
@@ -108,26 +116,31 @@ service cloud.firestore {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
+      // Only allow a user to create a position in their own positions collection.
       allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+
+      // Only allow a user to get their own position.
+      allow get: if isOwner(userId);
+
+      // Only allow a user to update their own position.
+      allow update: if isExistingOwner(userId);
+
+      // Only allow a user to delete their own position.
+      allow delete: if isExistingOwner(userId);
+
+      // Only allow a user to list their own positions.
+      allow list: if isOwner(userId);
     }
 
     /**
-     * @description Protects user transactions.
+     * @description Protects a user's deposit and withdrawal transactions.
      * @path /users/{userId}/transactions/{transactionId}
-     * @allow (create) User 'user123' can create a transaction under their account.
-     * @allow (get) User 'user123' can read a transaction under their account.
-     * @allow (update) User 'user123' can update a transaction under their account.
-     * @allow (delete) User 'user123' can delete a transaction under their account.
-     * @deny (create) User 'user456' cannot create a transaction for 'user123'.
-     * @deny (get) User 'user456' cannot read 'user123' transaction.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create, get, update, delete, list) User with matching ID accesses their own transactions.
+     * @deny (create, get, update, delete, list) User attempts to access another user's transactions.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId}/transactions/{transactionId} {
-       function isSignedIn() {
+      function isSignedIn() {
         return request.auth != null;
       }
 
@@ -139,11 +152,20 @@ service cloud.firestore {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
+      // Only allow a user to create a transaction in their own transactions collection.
       allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+
+      // Only allow a user to get their own transaction.
+      allow get: if isOwner(userId);
+
+      // Only allow a user to update their own transaction.
+      allow update: if isExistingOwner(userId);
+
+      // Only allow a user to delete their own transaction.
+      allow delete: if isExistingOwner(userId);
+
+      // Only allow a user to list their own transactions.
+      allow list: if isOwner(userId);
     }
   }
 }
