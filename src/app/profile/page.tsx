@@ -1,19 +1,18 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
 import {
   ChevronRight,
+  Info,
+  Landmark,
+  Search,
   Settings,
   User as UserIcon,
-  Search,
-  Landmark,
   Wallet,
-  Info,
 } from "lucide-react";
 import Link from "next/link";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
-import { Input } from "@/components/ui/input";
 
 export default function ProfilePage() {
   const user = {
