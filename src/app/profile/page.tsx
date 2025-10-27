@@ -2,9 +2,17 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { ChevronRight, Settings, Shield, User as UserIcon } from "lucide-react";
+import {
+  ChevronRight,
+  Settings,
+  User as UserIcon,
+  Search,
+  Landmark,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { BottomNav } from "@/components/dashboard/bottom-nav";
+import { Input } from "@/components/ui/input";
 
 export default function ProfilePage() {
   const user = {
@@ -15,21 +23,41 @@ export default function ProfilePage() {
 
   const menuItems = [
     {
-      icon: Settings,
-      text: "Settings",
+      icon: Wallet,
+      text: "Funds",
       href: "#",
     },
     {
-      icon: Shield,
-      text: "Privacy & Security",
+      icon: Settings,
+      text: "App Settings",
+      href: "#",
+    },
+    {
+      icon: UserIcon,
+      text: "Profile",
+      href: "#",
+    },
+    {
+      icon: Landmark,
+      text: "Bank details",
       href: "#",
     },
   ];
 
   return (
     <div className="flex min-h-screen flex-col">
-      <DashboardHeader />
-      <main className="flex-1 bg-background p-4">
+      <header className="flex items-center justify-between p-4">
+        <div className="flex items-center gap-2">
+          <UserIcon className="h-6 w-6" />
+          <h1 className="text-xl font-bold">{user.name}</h1>
+        </div>
+      </header>
+      <main className="flex-1 flex-col bg-background p-4 pt-0">
+        <div className="relative mb-4">
+          <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+          <Input placeholder="Search..." className="pl-10" />
+        </div>
+
         <Card className="overflow-hidden">
           <CardHeader className="bg-muted/50 p-4">
             <div className="flex items-center gap-4">
@@ -41,15 +69,11 @@ export default function ProfilePage() {
               </Avatar>
               <div>
                 <CardTitle className="text-xl font-bold">{user.name}</CardTitle>
+                <p className="text-sm text-muted-foreground">{user.email}</p>
               </div>
             </div>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="p-4">
-              <h3 className="text-lg font-semibold">Account</h3>
-              <p className="text-sm text-muted-foreground">Manage your account settings</p>
-            </div>
-            <Separator />
             <ul className="divide-y">
               {menuItems.map((item) => (
                 <li key={item.text}>
@@ -71,6 +95,7 @@ export default function ProfilePage() {
           Logout
         </Button>
       </main>
+      <BottomNav />
     </div>
   );
 }
