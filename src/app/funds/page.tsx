@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -155,7 +156,7 @@ export default function FundsPage() {
                              />
                              <p className="text-xs text-muted-foreground pt-1">Upload screenshot of payment</p>
                         </div>
-                        <Button className="w-full" onClick={handleAddFunds}>Add to Account</Button>
+                        <Button className="w-full" onClick={handleAddFunds}>Submit Deposit Request</Button>
                     </CardContent>
                 </Card>
             </main>
