@@ -10,7 +10,7 @@ import Link from "next/link";
 export function BottomNav() {
   const navItems = [
     { icon: Eye, label: "Market", href: "/dashboard" },
-    { icon: FileText, label: "Orders", href: "#" },
+    { icon: FileText, label: "Orders", href: "/orders" },
     { icon: Zap, label: "Position", href: "#" },
     { icon: User, label: "GSU800", href: "/profile" },
   ];
