@@ -68,7 +68,7 @@ export default function ProfilePage() {
     {
       icon: KeyRound,
       text: "Change Password",
-      href: "#",
+      href: "/change-password",
     },
     {
       icon: FileCog,
@@ -132,6 +132,7 @@ export default function ProfilePage() {
                   <li key={item.text}>
                     <Link href={item.href}>
                       <div className="flex cursor-pointer items-center p-4 hover:bg-muted/50">
+                        <item.icon className="mr-4 h-5 w-5 text-primary" />
                         <span className="text-base">{item.text}</span>
                       </div>
                     </Link>

@@ -22,5 +22,17 @@ export const loginSchema = z.object({
   password: z.string().min(1, { message: "Password is required." }),
 });
 
+export const changePasswordSchema = z
+  .object({
+    oldPassword: z.string().min(1, { message: "Old password is required." }),
+    newPassword: z.string().min(8, { message: "New password must be at least 8 characters." }),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New passwords don't match.",
+    path: ["confirmPassword"], // path of error
+  });
+
 export type RegisterSchema = z.infer<typeof registerSchema>;
 export type LoginSchema = z.infer<typeof loginSchema>;
+export type ChangePasswordSchema = z.infer<typeof changePasswordSchema>;
