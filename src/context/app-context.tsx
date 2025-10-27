@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useState, ReactNode, useCallback } from "react";
 
 export type Order = {
   type: "BUY" | "SELL";
@@ -47,11 +47,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [executedOrders, setExecutedOrders] = useState<Order[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
 
-  const addOrder = (order: Order) => {
+  const addOrder = useCallback((order: Order) => {
     setExecutedOrders((prevOrders) => [order, ...prevOrders]);
-  };
+  }, []);
 
-  const addPosition = (newPosition: Position) => {
+  const addPosition = useCallback((newPosition: Position) => {
     setPositions((prevPositions) => {
       const existingPositionIndex = prevPositions.findIndex(
         (p) => p.name === newPosition.name && p.type === newPosition.type
@@ -82,15 +82,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         return [newPosition, ...prevPositions];
       }
     });
-  };
+  }, []);
 
-  const removePosition = (positionName: string) => {
+  const removePosition = useCallback((positionName: string) => {
     setPositions((prevPositions) =>
       prevPositions.filter((p) => p.name !== positionName)
     );
-  };
+  }, []);
   
-  const updateLtp = (positionName: string, ltp: number) => {
+  const updateLtp = useCallback((positionName: string, ltp: number) => {
     setPositions((prevPositions) => {
         return prevPositions.map(pos => {
             if (pos.name === positionName) {
@@ -102,7 +102,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             return pos;
         });
     });
-};
+}, []);
 
 
   return (
