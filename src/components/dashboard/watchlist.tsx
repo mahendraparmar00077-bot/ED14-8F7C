@@ -127,8 +127,6 @@ export function Watchlist() {
           const change = newPrice - item.initialPrice;
           const changePercent = (change / item.initialPrice) * 100;
           
-          updateLtp(item.name, newPrice);
-
           return {
             ...item,
             price: newPrice,
@@ -141,7 +139,13 @@ export function Watchlist() {
     }, 2000); // Update every 2 seconds
 
     return () => clearInterval(interval);
-  }, [updateLtp]);
+  }, []);
+
+  useEffect(() => {
+      watchlistItems.forEach(item => {
+          updateLtp(item.name, item.price);
+      });
+  }, [watchlistItems, updateLtp]);
 
   const handleBuy = (item: WatchlistItemData) => {
     addOrder({

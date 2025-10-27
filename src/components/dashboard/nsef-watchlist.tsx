@@ -111,8 +111,6 @@ export function NsefutWatchlist() {
           const change = newPrice - contract.initialPrice;
           const changePercent = (change / contract.initialPrice) * 100;
           
-          updateLtp(contract.name, newPrice);
-
           return {
             ...contract,
             price: newPrice,
@@ -125,7 +123,14 @@ export function NsefutWatchlist() {
     }, 2000); // Update every 2 seconds
 
     return () => clearInterval(interval);
-  }, [updateLtp]);
+  }, []);
+  
+  useEffect(() => {
+      contracts.forEach(contract => {
+          updateLtp(contract.name, contract.price);
+      });
+  }, [contracts, updateLtp]);
+
 
   const handleBuy = (item: WatchlistItemData) => {
     addOrder({
