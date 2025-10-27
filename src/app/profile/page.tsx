@@ -58,11 +58,6 @@ export default function ProfilePage() {
         </div>
       </header>
       <main className="flex-1 flex-col bg-background p-4 pt-0">
-        <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search..." className="pl-10" />
-        </div>
-
         <Card className="mb-4">
             <CardContent className="p-4">
                 <p className="text-sm text-muted-foreground">MARGIN AVAILABLE</p>
