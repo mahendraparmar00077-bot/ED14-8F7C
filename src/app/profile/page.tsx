@@ -63,7 +63,7 @@ export default function ProfilePage() {
     {
       icon: Receipt,
       text: "Margin",
-      href: "#",
+      href: "/margin",
     },
     {
       icon: KeyRound,
