@@ -3,6 +3,17 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
   ChevronDown,
   BookCopy,
   Receipt,
@@ -141,9 +152,27 @@ export default function ProfilePage() {
               </ul>
             </CardContent>
           </Card>
-          <Button variant="outline" className="mt-6 w-full" onClick={handleLogout}>
-            Logout
-          </Button>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button variant="outline" className="mt-6 w-full">
+                    Logout
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure you want to logout?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    You will be returned to the login screen.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleLogout}>Logout</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
         </main>
         <BottomNav />
       </div>
