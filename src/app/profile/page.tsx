@@ -114,12 +114,12 @@ export default function ProfilePage() {
           <Card className="mb-4">
             <CardContent className="p-4 flex justify-between items-center">
                 <div>
-                    <p className="text-sm text-muted-foreground">Userid</p>
-                    {isUserLoading ? <Skeleton className="h-6 w-24 mt-1" /> : <p className="font-semibold">{userId}</p>}
-                </div>
-                <div className="text-right">
                     <p className="text-sm text-muted-foreground">Username</p>
                     {isUserLoading ? <Skeleton className="h-6 w-32 mt-1" /> : <p className="font-semibold">{userData?.name}</p>}
+                </div>
+                <div className="text-right">
+                    <p className="text-sm text-muted-foreground">Userid</p>
+                    {isUserLoading ? <Skeleton className="h-6 w-24 mt-1" /> : <p className="font-semibold">{userId}</p>}
                 </div>
             </CardContent>
           </Card>
