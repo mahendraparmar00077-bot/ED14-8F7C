@@ -1,3 +1,5 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -11,8 +13,34 @@ import {
 import Link from "next/link";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
 import ProtectedRoute from "@/components/auth/protected-route";
+import { useAuth } from "@/firebase";
+import { signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
 
 export default function ProfilePage() {
+  const auth = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      toast({
+        title: "Logged Out",
+        description: "You have been successfully logged out.",
+      });
+      router.push("/");
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Logout Failed",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
+  };
+
+
   const menuItems = [
     {
       icon: Wallet,
@@ -83,7 +111,7 @@ export default function ProfilePage() {
               </ul>
             </CardContent>
           </Card>
-          <Button variant="outline" className="mt-6 w-full">
+          <Button variant="outline" className="mt-6 w-full" onClick={handleLogout}>
             Logout
           </Button>
         </main>
