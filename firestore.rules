@@ -1,106 +1,196 @@
 /**
- * @fileoverview Firestore Security Rules for Secure Account Access application.
+ * @fileoverview Firestore Security Rules for the Secure Account Access application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model. Each user can only access their own data,
- * including their account information, orders, and positions. No global administrative roles are defined.
+ * This ruleset enforces a strict user-ownership model. Each user can only access their own data.
  *
  * Data Structure:
- * The Firestore database is structured hierarchically under the `/users/{userId}` path. Each user
- * has a document at the root of their path containing their account details. Subcollections under
- * this path store user-specific orders and positions.
+ * All data is nested under /users/{userId}, ensuring clear ownership.
  *
  * Key Security Decisions:
- * - Users can only access their own data. There are no shared resources or roles that grant access to other user's data.
- * - Data consistency is enforced between the path and the document's internal `id` field (representing the userId).
- * - Listing of all documents is generally allowed for owners only.
+ * - User listing is disallowed to protect privacy.
+ * - All write operations are protected by authorization checks.
+ * - No schema validation is performed in this prototype phase.
  *
  * Denormalization for Authorization:
- *  - The `id` field on the `/users/{userId}` document is used to ensure that the document ID matches the authenticated user's ID.
+ *  - The `userId` is embedded in the document path `/users/{userId}` and used for authorization.
  *
  * Structural Segregation:
- *  - There are no public collections. All data is stored under user-specific paths to ensure privacy.
+ *  - Private data is stored under the user's document to prevent accidental public access.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user account information.
+     * @description Rules for the /users/{userId} document.
      * @path /users/{userId}
-     * @allow (create) Authenticated user creates their own account with matching userId.
-     * @allow (get, list, update, delete) Authenticated user accesses their own account.
-     * @deny (create) Authenticated user attempts to create an account with a mismatched userId.
-     * @deny (get, list, update, delete) Authenticated user attempts to access another user's account.
+     * @allow (create) User with matching UID can create their own document.
+     * @deny (create) User tries to create a document with a different UID.
+     * @allow (get) User with matching UID can read their own document.
+     * @deny (get) User tries to read a different user's document.
+     * @deny (list) Listing all users is not allowed.
+     * @allow (update) User with matching UID can update their own document.
+     * @deny (update) User tries to update a different user's document.
+     * @allow (delete) User with matching UID can delete their own document.
+     * @deny (delete) User tries to delete a different user's document.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+      // Helper function to check if the user is signed in and owns the resource.
+      function isSignedIn() {
+        return request.auth != null;
       }
-
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isOwner(userId);
-      allow list: if false; // Listing users is not permitted
+      // Allow a user to create their own document if the userId matches their auth.uid.
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
 
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      // Only the owner can get their document.
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // No listing of users.
+      allow list: if false;
+
+      // Only the owner can update their document, and the id cannot change.
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+
+      // Only the owner can delete their document.
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to user orders.
+     * @description Rules for the /users/{userId}/orders/{orderId} collection.
      * @path /users/{userId}/orders/{orderId}
-     * @allow (create) Authenticated user creates an order under their own user ID.
-     * @allow (get, list, update, delete) Authenticated user accesses orders under their own user ID.
-     * @deny (create) Authenticated user attempts to create an order under another user's ID.
-     * @deny (get, list, update, delete) Authenticated user attempts to access orders under another user's ID.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with matching UID can create orders under their document.
+     * @deny (create) User tries to create orders under a different user's document.
+     * @allow (get) User with matching UID can read their own orders.
+     * @deny (get) User tries to read orders from a different user.
+     * @allow (list) User with matching UID can list orders under their document.
+     * @deny (list) User tries to list orders from a different user.
+     * @allow (update) User with matching UID can update their own orders.
+     * @deny (update) User tries to update orders from a different user.
+     * @allow (delete) User with matching UID can delete their own orders.
+     * @deny (delete) User tries to delete orders from a different user.
+     * @principle Enforces document ownership for all operations on orders.
      */
     match /users/{userId}/orders/{orderId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+      // Helper function to check if the user is signed in and owns the resource.
+      function isSignedIn() {
+        return request.auth != null;
       }
-
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
-      
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
 
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      // Only the owner can create orders in their collection.
+      allow create: if isSignedIn() && isOwner(userId);
+
+      // Only the owner can get orders from their collection.
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Only the owner can list orders in their collection.
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Only the owner can update orders in their collection.
+      allow update: if isSignedIn() && isExistingOwner(userId);
+
+      // Only the owner can delete orders in their collection.
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to user positions.
+     * @description Rules for the /users/{userId}/positions/{positionId} collection.
      * @path /users/{userId}/positions/{positionId}
-     * @allow (create) Authenticated user creates a position under their own user ID.
-     * @allow (get, list, update, delete) Authenticated user accesses positions under their own user ID.
-     * @deny (create) Authenticated user attempts to create a position under another user's ID.
-     * @deny (get, list, update, delete) Authenticated user attempts to access positions under another user's ID.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with matching UID can create positions under their document.
+     * @deny (create) User tries to create positions under a different user's document.
+     * @allow (get) User with matching UID can read their own positions.
+     * @deny (get) User tries to read positions from a different user.
+     * @allow (list) User with matching UID can list positions under their document.
+     * @deny (list) User tries to list positions from a different user.
+     * @allow (update) User with matching UID can update their own positions.
+     * @deny (update) User tries to update positions from a different user.
+     * @allow (delete) User with matching UID can delete their own positions.
+     * @deny (delete) User tries to delete positions from a different user.
+     * @principle Enforces document ownership for all operations on positions.
      */
     match /users/{userId}/positions/{positionId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+      // Helper function to check if the user is signed in and owns the resource.
+      function isSignedIn() {
+        return request.auth != null;
       }
-
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+      // Only the owner can create positions in their collection.
+      allow create: if isSignedIn() && isOwner(userId);
 
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      // Only the owner can get positions from their collection.
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Only the owner can list positions in their collection.
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Only the owner can update positions in their collection.
+      allow update: if isSignedIn() && isExistingOwner(userId);
+
+      // Only the owner can delete positions in their collection.
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+   /**
+     * @description Rules for the /users/{userId}/transactions/{transactionId} collection.
+     * @path /users/{userId}/transactions/{transactionId}
+     * @allow (create) User with matching UID can create transactions under their document.
+     * @deny (create) User tries to create transactions under a different user's document.
+     * @allow (get) User with matching UID can read their own transactions.
+     * @deny (get) User tries to read transactions from a different user.
+     * @allow (list) User with matching UID can list transactions under their document.
+     * @deny (list) User tries to list transactions from a different user.
+     * @allow (update) User with matching UID can update their own transactions.
+     * @deny (update) User tries to update transactions from a different user.
+     * @allow (delete) User with matching UID can delete their own transactions.
+     * @deny (delete) User tries to delete transactions from a different user.
+     * @principle Enforces document ownership for all operations on transactions.
+     */
+    match /users/{userId}/transactions/{transactionId} {
+      // Helper function to check if the user is signed in and owns the resource.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Only the owner can create transactions in their collection.
+      allow create: if isSignedIn() && isOwner(userId);
+
+      // Only the owner can get transactions from their collection.
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Only the owner can list transactions in their collection.
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Only the owner can update transactions in their collection.
+      allow update: if isSignedIn() && isExistingOwner(userId);
+
+      // Only the owner can delete transactions in their collection.
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
   }
 }
