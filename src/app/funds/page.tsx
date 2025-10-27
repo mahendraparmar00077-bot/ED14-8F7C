@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase";
@@ -31,17 +30,7 @@ export default function FundsPage() {
             </header>
 
             <main className="flex-1 p-4 space-y-4">
-                <Card>
-                    <CardContent className="p-6">
-                        {isUserLoading ? (
-                            <Skeleton className="h-8 w-32" />
-                        ) : (
-                            <p className="text-2xl font-bold">
-                                {userData?.balance?.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }) ?? '₹0.00'}
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
+                {/* Balance card removed as requested */}
             </main>
         </div>
     );
