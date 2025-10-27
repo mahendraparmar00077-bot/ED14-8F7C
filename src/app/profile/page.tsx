@@ -63,6 +63,19 @@ export default function ProfilePage() {
           <Input placeholder="Search..." className="pl-10" />
         </div>
 
+        <Card className="mb-4">
+            <CardContent className="p-4">
+                <p className="text-sm text-muted-foreground">MARGIN AVAILABLE</p>
+                <p className="text-2xl font-bold">
+                ₹1,00,000.00
+                </p>
+                <div className="flex gap-2 mt-4">
+                    <Button className="flex-1" variant="outline">Withdraw</Button>
+                    <Button className="flex-1">Add Funds</Button>
+                </div>
+            </CardContent>
+        </Card>
+
         <Card className="overflow-hidden">
           <CardHeader className="bg-muted/50 p-4">
             <div className="flex items-center gap-4">
