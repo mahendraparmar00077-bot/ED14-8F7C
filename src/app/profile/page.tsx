@@ -57,7 +57,7 @@ export default function ProfilePage() {
     {
       icon: Wallet,
       text: "Funds",
-      href: "#",
+      href: "/funds",
     },
     {
       icon: Settings,
@@ -102,8 +102,12 @@ export default function ProfilePage() {
                     </p>
                   )}
                   <div className="flex gap-2 mt-4">
-                      <Button className="flex-1" variant="outline">Withdraw</Button>
-                      <Button className="flex-1">Add Funds</Button>
+                    <Link href="/funds" className="flex-1">
+                      <Button className="w-full" variant="outline">Withdraw</Button>
+                    </Link>
+                     <Link href="/funds" className="flex-1">
+                      <Button className="w-full">Add Funds</Button>
+                    </Link>
                   </div>
               </CardContent>
           </Card>
