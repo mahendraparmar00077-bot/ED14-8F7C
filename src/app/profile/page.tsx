@@ -20,6 +20,7 @@ import {
   KeyRound,
   FileCog,
   FileText,
+  Info,
 } from "lucide-react";
 import Link from "next/link";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
@@ -90,6 +91,11 @@ export default function ProfilePage() {
       icon: FileText,
       text: "Reports",
       href: "/reports",
+    },
+    {
+      icon: Info,
+      text: "About Us",
+      href: "/about",
     },
   ];
 
