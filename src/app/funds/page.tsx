@@ -5,16 +5,22 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Landmark, FileImage, Copy } from "lucide-react";
+import { ArrowLeft, Landmark, FileImage, Copy, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useToast } from '@/hooks/use-toast';
-import { useDoc, useFirestore, useMemoFirebase, useUser, updateDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection, useFirestore, useMemoFirebase, useUser, addDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp, query, where, orderBy } from 'firebase/firestore';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
-interface UserAccount {
-    balance: number;
+interface Transaction {
+    id: string;
+    type: 'DEPOSIT' | 'WITHDRAW';
+    amount: number;
+    status: 'Pending' | 'Completed' | 'Rejected';
+    createdAt: any; // Firestore timestamp
+    rejectionReason?: string;
 }
 
 export default function FundsPage() {
@@ -25,8 +31,9 @@ export default function FundsPage() {
     const [depositAmount, setDepositAmount] = useState('');
     const [screenshot, setScreenshot] = useState<File | null>(null);
 
-    const userDocRef = useMemoFirebase(() => user ? doc(firestore, "users", user.uid) : null, [user, firestore]);
-    const { data: userData } = useDoc<UserAccount>(userDocRef);
+    const transactionsRef = useMemoFirebase(() => user ? collection(firestore, "users", user.uid, "transactions") : null, [user, firestore]);
+    const depositQuery = useMemoFirebase(() => transactionsRef ? query(transactionsRef, where("type", "==", "DEPOSIT"), orderBy("createdAt", "desc")) : null, [transactionsRef]);
+    const { data: depositHistory, isLoading: isLoadingHistory } = useCollection<Transaction>(depositQuery);
 
     const upiId = "yespay.bizsbiz120902@yesbankltd";
 
@@ -61,18 +68,21 @@ export default function FundsPage() {
             return;
         }
 
-        if (user && userData && userDocRef) {
-            // In a real app, you would process the screenshot and verify the payment
-            // before updating the balance. For now, we'll just show a success message.
+        if (user && transactionsRef) {
+            addDocumentNonBlocking(transactionsRef, {
+                type: 'DEPOSIT',
+                amount: amount,
+                status: 'Pending',
+                createdAt: serverTimestamp(),
+                // In a real app, you would upload the screenshot to Firebase Storage and save the URL.
+            });
+            
             toast({
                 title: "Deposit Request Submitted",
                 description: `Your request to deposit ${amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })} is being processed.`
             });
             setDepositAmount('');
             setScreenshot(null);
-            // Example of how you would update balance after verification:
-            // const newBalance = userData.balance + amount;
-            // updateDocumentNonBlocking(userDocRef, { balance: newBalance });
         }
     };
     
@@ -149,6 +159,46 @@ export default function FundsPage() {
                         <Button className="w-full" onClick={handleDeposit}>Deposit</Button>
                     </CardContent>
                 </Card>
+                
+                <div className="mt-6">
+                    <h2 className="text-lg font-semibold mb-4">Deposit History</h2>
+                     {isLoadingHistory && <p>Loading history...</p>}
+                     {!isLoadingHistory && depositHistory && depositHistory.length === 0 && (
+                        <p className="text-muted-foreground text-center">No deposit history found.</p>
+                     )}
+                    <div className="space-y-4">
+                        {depositHistory?.map((item) => (
+                             <Card key={item.id}>
+                                <CardContent className="p-4">
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div>
+                                            <p className="font-semibold text-lg">{item.amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</p>
+                                            <p className={cn(
+                                                "flex items-center gap-1 text-xs font-semibold",
+                                                item.status === 'Completed' && 'text-green-500',
+                                                item.status === 'Pending' && 'text-yellow-500',
+                                                item.status === 'Rejected' && 'text-red-500'
+                                            )}>
+                                                {item.status === 'Completed' && <CheckCircle2 className="h-3 w-3" />}
+                                                {item.status === 'Pending' && <Clock className="h-3 w-3" />}
+                                                {item.status === 'Rejected' && <AlertCircle className="h-3 w-3" />}
+                                                {item.status}
+                                            </p>
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">
+                                             {item.createdAt ? format(item.createdAt.toDate(), 'PPp') : 'Just now'}
+                                        </p>
+                                    </div>
+                                    {item.status === 'Rejected' && item.rejectionReason && (
+                                        <p className="text-xs text-red-500 bg-red-500/10 p-2 rounded-md mt-2">
+                                            Reason: {item.rejectionReason}
+                                        </p>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                </div>
             </main>
         </div>
     );

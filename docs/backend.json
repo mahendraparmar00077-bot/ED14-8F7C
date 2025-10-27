@@ -67,6 +67,19 @@
         "ltp": { "type": "number" }
       },
       "required": ["type", "quantity", "name", "invested", "ltp"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "type": "object",
+      "description": "Represents a deposit or withdrawal transaction.",
+      "properties": {
+        "type": { "type": "string", "enum": ["DEPOSIT", "WITHDRAW"] },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Completed", "Rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "rejectionReason": { "type": "string" }
+      },
+      "required": ["type", "amount", "status", "createdAt"]
     }
   },
   "auth": {
@@ -99,6 +112,12 @@
         "$ref": "#/entities/Position"
       },
       "description": "Stores a user's active positions. Access is restricted to the owning user."
+    },
+     "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/Transaction"
+      },
+      "description": "Stores a user's deposit and withdrawal transactions. Access is restricted to the owning user."
     }
   }
 }
