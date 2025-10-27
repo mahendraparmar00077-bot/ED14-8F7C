@@ -26,13 +26,18 @@
           "type": "string",
           "description": "Timestamp indicating when the account was created.",
           "format": "date-time"
+        },
+        "balance": {
+            "type": "number",
+            "description": "The user's account balance."
         }
       },
       "required": [
         "id",
         "name",
         "mobileNumber",
-        "creationTimestamp"
+        "creationTimestamp",
+        "balance"
       ]
     },
     "Order": {

@@ -13,15 +13,27 @@ import {
 import Link from "next/link";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
 import ProtectedRoute from "@/components/auth/protected-route";
-import { useAuth } from "@/firebase";
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { doc } from "firebase/firestore";
+import { Skeleton } from "@/components/ui/skeleton";
+
+interface UserAccount {
+    balance: number;
+}
 
 export default function ProfilePage() {
   const auth = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+
+  const userDocRef = useMemoFirebase(() => user ? doc(firestore, "users", user.uid) : null, [user, firestore]);
+  const { data: userData, isLoading: isUserLoading } = useDoc<UserAccount>(userDocRef);
+
 
   const handleLogout = async () => {
     try {
@@ -82,9 +94,13 @@ export default function ProfilePage() {
           <Card className="mb-4">
               <CardContent className="p-4">
                   <p className="text-sm text-muted-foreground">MARGIN AVAILABLE</p>
-                  <p className="text-2xl font-bold">
-                  ₹1,00,000.00
-                  </p>
+                  {isUserLoading ? (
+                    <Skeleton className="h-8 w-48 mt-1" />
+                  ) : (
+                    <p className="text-2xl font-bold">
+                        {userData?.balance?.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }) ?? '₹0.00'}
+                    </p>
+                  )}
                   <div className="flex gap-2 mt-4">
                       <Button className="flex-1" variant="outline">Withdraw</Button>
                       <Button className="flex-1">Add Funds</Button>

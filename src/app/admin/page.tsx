@@ -5,11 +5,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { Shield, User } from "lucide-react";
+import { ManageBalanceDialog } from "@/components/admin/manage-balance-dialog";
 
 interface UserAccount {
   id: string;
   name: string;
   mobileNumber: string;
+  balance: number;
 }
 
 export default function AdminPage() {
@@ -32,7 +34,7 @@ export default function AdminPage() {
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground mb-4">
-              View and manage all registered users in the system.
+              View and manage all registered users and their balances in the system.
             </p>
             <Card>
               <Table>
@@ -41,12 +43,14 @@ export default function AdminPage() {
                     <TableHead>User</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Mobile Number</TableHead>
+                    <TableHead className="text-right">Balance</TableHead>
+                    <TableHead className="text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {isLoading ? (
                     <TableRow>
-                      <TableCell colSpan={3} className="text-center">Loading users...</TableCell>
+                      <TableCell colSpan={5} className="text-center">Loading users...</TableCell>
                     </TableRow>
                   ) : users && users.length > 0 ? (
                     users.map((user) => (
@@ -61,11 +65,17 @@ export default function AdminPage() {
                         </TableCell>
                         <TableCell>{user.id}@tradeplus.com</TableCell>
                         <TableCell>{user.mobileNumber}</TableCell>
+                        <TableCell className="text-right font-medium">
+                          {user.balance.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <ManageBalanceDialog userId={user.id} currentBalance={user.balance} />
+                        </TableCell>
                       </TableRow>
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={3} className="text-center">No users found.</TableCell>
+                      <TableCell colSpan={5} className="text-center">No users found.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>

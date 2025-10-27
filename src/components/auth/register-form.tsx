@@ -70,6 +70,7 @@ export function RegisterForm() {
         mobileNumber: values.mobile,
         referralCode: values.referralCode || "",
         creationTimestamp: new Date().toISOString(),
+        balance: 100000, // Default starting balance
       };
       
       // Use the non-blocking function to set the document
