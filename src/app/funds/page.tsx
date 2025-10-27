@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Wallet } from "lucide-react";
+import { ArrowLeft, Wallet, CreditCard } from "lucide-react";
 import Link from "next/link";
 import { useDoc, useFirestore, useMemoFirebase, useUser, updateDocumentNonBlocking } from "@/firebase";
 import { doc } from 'firebase/firestore';
@@ -21,6 +21,7 @@ export default function FundsPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const [addAmount, setAddAmount] = useState('');
+    const [upiId, setUpiId] = useState('');
     const [withdrawAmount, setWithdrawAmount] = useState('');
 
     const userDocRef = useMemoFirebase(() => user ? doc(firestore, "users", user.uid) : null, [user, firestore]);
@@ -32,12 +33,17 @@ export default function FundsPage() {
             toast({ variant: "destructive", title: "Invalid Amount", description: "Please enter a positive number." });
             return;
         }
+        if (!upiId) {
+            toast({ variant: "destructive", title: "UPI ID Required", description: "Please enter your UPI ID." });
+            return;
+        }
         if (!userDocRef || !userData) return;
 
         const newBalance = (userData.balance || 0) + amount;
         updateDocumentNonBlocking(userDocRef, { balance: newBalance });
         toast({ title: "Funds Added", description: `${amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })} added successfully.` });
         setAddAmount('');
+        setUpiId('');
     };
 
     const handleWithdrawFunds = () => {
@@ -103,6 +109,20 @@ export default function FundsPage() {
                                 value={addAmount}
                                 onChange={(e) => setAddAmount(e.target.value)}
                             />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="upi-id">UPI ID</Label>
+                             <div className="relative flex items-center">
+                                <CreditCard className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                                <Input 
+                                    id="upi-id" 
+                                    type="text" 
+                                    placeholder="yourname@bank"
+                                    value={upiId}
+                                    onChange={(e) => setUpiId(e.target.value)}
+                                    className="pl-10"
+                                />
+                             </div>
                         </div>
                         <Button className="w-full" onClick={handleAddFunds}>Add to Account</Button>
                     </CardContent>
