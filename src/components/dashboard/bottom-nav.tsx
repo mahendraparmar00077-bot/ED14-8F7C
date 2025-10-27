@@ -1,3 +1,6 @@
+
+'use client';
+
 import {
   Eye,
   FileText,
@@ -6,13 +9,19 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { useUser } from "@/firebase";
 
 export function BottomNav() {
+  const { user } = useUser();
+
+  // Extract the user ID from the email (e.g., 'johndoe' from 'johndoe@tradeplus.com')
+  const userId = user?.email?.split('@')[0].toUpperCase() || 'Account';
+
   const navItems = [
     { icon: Eye, label: "Market", href: "/dashboard" },
     { icon: FileText, label: "Orders", href: "/orders" },
     { icon: Zap, label: "Trades", href: "/positions" },
-    { icon: User, label: "GSU800", href: "/profile" },
+    { icon: User, label: userId, href: "/profile" },
   ];
 
   return (
