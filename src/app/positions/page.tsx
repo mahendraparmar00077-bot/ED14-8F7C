@@ -6,6 +6,7 @@ import { useAppState, Position } from "@/context/app-context";
 import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
 export default function PositionsPage() {
   const { positions, removePosition, addOrder } = useAppState();
@@ -39,6 +40,9 @@ export default function PositionsPage() {
            <div className="flex flex-col items-center justify-center gap-4 p-16 text-center text-muted-foreground">
             <Zap className="h-16 w-16" />
             <p className="text-lg">You have no active trades.</p>
+            <Link href="/dashboard">
+              <Button>Start Trading</Button>
+            </Link>
           </div>
         ) : (
           <>
