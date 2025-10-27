@@ -1,3 +1,4 @@
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { Watchlist } from "@/components/dashboard/watchlist";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -6,6 +7,7 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col">
+      <DashboardHeader />
       <Tabs defaultValue="NSEFUT" className="w-full">
         <TabsList className="w-full justify-start rounded-none bg-transparent px-4">
           {marketTabs.map((tab) => (
