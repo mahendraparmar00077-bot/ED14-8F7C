@@ -9,6 +9,7 @@ import {
   Search,
   Landmark,
   Wallet,
+  Info,
 } from "lucide-react";
 import Link from "next/link";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
@@ -41,6 +42,11 @@ export default function ProfilePage() {
       icon: Landmark,
       text: "Bank details",
       href: "#",
+    },
+    {
+      icon: Info,
+      text: "About us",
+      href: "/about",
     },
   ];
 
