@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "UserAccount": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserAccount",
+      "type": "object",
+      "description": "Represents a user account within the Secure Account Access application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserAccount entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "The user's mobile phone number."
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "Optional referral code used during account creation."
+        },
+        "creationTimestamp": {
+          "type": "string",
+          "description": "Timestamp indicating when the account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "mobileNumber",
+        "creationTimestamp"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserAccount",
+          "schema": {
+            "$ref": "#/backend/entities/UserAccount"
+          },
+          "description": "Stores user account information. Access is restricted to the user with the matching userId (path-based ownership).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, corresponding to their Firebase Auth UID."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The data structure is designed to store user account information securely and efficiently.  It leverages path-based ownership for user accounts. This approach is simple and easily secured with Firestore rules based on `request.auth.uid`. This structure ensures authorization independence, as access control is directly tied to the user's ID in the path, eliminating the need for `get()` calls in security rules. Since all access is based on path, and each path only contains data for the respective user, it supports secure `list` operations because the database does not need to be filtered (QAPs)."
+  }
+}
