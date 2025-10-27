@@ -1,17 +1,23 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode, useCallback } from "react";
+import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect } from "react";
+import { useAuth, useFirestore, useUser, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, doc, serverTimestamp, getDoc } from "firebase/firestore";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 export type Order = {
+  id?: string;
   type: "BUY" | "SELL";
   name: string;
   status: string;
   exchange: string;
   quantity: number;
   price: number;
+  createdAt?: any;
 };
 
 export type Position = {
+  id?: string;
   type: "BUY" | "SELL";
   quantity: number;
   name: string;
@@ -44,51 +50,65 @@ type AppState = {
 const AppContext = createContext<AppState | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [executedOrders, setExecutedOrders] = useState<Order[]>([]);
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const ordersRef = useMemoFirebase(() => user ? collection(firestore, "users", user.uid, "orders") : null, [user, firestore]);
+  const { data: executedOrders = [] } = useCollection<Order>(ordersRef);
+
+  const positionsRef = useMemoFirebase(() => user ? collection(firestore, "users", user.uid, "positions") : null, [user, firestore]);
+  const { data: serverPositions = [] } = useCollection<Position>(positionsRef);
+
   const [positions, setPositions] = useState<Position[]>([]);
 
+  useEffect(() => {
+    if (serverPositions) {
+      setPositions(serverPositions.map(p => ({...p, pnl: 0})));
+    }
+  }, [serverPositions]);
+
+
   const addOrder = useCallback((order: Order) => {
-    setExecutedOrders((prevOrders) => [order, ...prevOrders]);
-  }, []);
+    if (!user) return;
+    const orderWithTimestamp = { ...order, createdAt: serverTimestamp() };
+    addDocumentNonBlocking(collection(firestore, "users", user.uid, "orders"), orderWithTimestamp);
+  }, [user, firestore]);
 
-  const addPosition = useCallback((newPosition: Position) => {
-    setPositions((prevPositions) => {
-      const existingPositionIndex = prevPositions.findIndex(
-        (p) => p.name === newPosition.name && p.type === newPosition.type
-      );
+  const addPosition = useCallback(async (newPosition: Position) => {
+    if (!user) return;
 
-      if (existingPositionIndex !== -1) {
-        // Update existing position
-        const updatedPositions = [...prevPositions];
-        const existingPosition = updatedPositions[existingPositionIndex];
-        
-        const totalQuantity = existingPosition.quantity + newPosition.quantity;
-        const totalInvestedValue = (existingPosition.invested * existingPosition.quantity) + (newPosition.invested * newPosition.quantity);
-        const newAveragePrice = totalInvestedValue / totalQuantity;
-        
-        existingPosition.quantity = totalQuantity;
-        existingPosition.invested = newAveragePrice;
-        existingPosition.ltp = newPosition.ltp;
-        
-        if (existingPosition.type === "BUY") {
-            existingPosition.pnl = (newPosition.ltp - newAveragePrice) * totalQuantity;
-        } else { // SELL
-            existingPosition.pnl = (newAveragePrice - newPosition.ltp) * totalQuantity;
+    const positionDocRef = doc(firestore, "users", user.uid, "positions", newPosition.name);
+    
+    try {
+        const docSnap = await getDoc(positionDocRef);
+
+        if (docSnap.exists()) {
+            const existingPosition = docSnap.data() as Position;
+            const totalQuantity = existingPosition.quantity + newPosition.quantity;
+            const totalInvestedValue = (existingPosition.invested * existingPosition.quantity) + (newPosition.invested * newPosition.quantity);
+            const newAveragePrice = totalInvestedValue / totalQuantity;
+
+            const updatedPosition: Partial<Position> = {
+                quantity: totalQuantity,
+                invested: newAveragePrice,
+                ltp: newPosition.ltp,
+            };
+            setDocumentNonBlocking(positionDocRef, updatedPosition, { merge: true });
+
+        } else {
+            setDocumentNonBlocking(positionDocRef, newPosition, { merge: true });
         }
+    } catch (error) {
+        console.error("Error adding or updating position: ", error);
+    }
+}, [user, firestore]);
 
-        return updatedPositions;
-      } else {
-        // Add new position
-        return [newPosition, ...prevPositions];
-      }
-    });
-  }, []);
 
   const removePosition = useCallback((positionName: string) => {
-    setPositions((prevPositions) =>
-      prevPositions.filter((p) => p.name !== positionName)
-    );
-  }, []);
+    if (!user) return;
+    const positionDocRef = doc(firestore, "users", user.uid, "positions", positionName);
+    deleteDocumentNonBlocking(positionDocRef);
+  }, [user, firestore]);
   
   const updateLtp = useCallback((positionName: string, ltp: number) => {
     setPositions((prevPositions) => {
@@ -106,7 +126,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
 
   return (
-    <AppContext.Provider value={{ executedOrders, positions, addOrder, addPosition, removePosition, updateLtp }}>
+    <AppContext.Provider value={{ executedOrders: executedOrders || [], positions, addOrder, addPosition, removePosition, updateLtp }}>
       {children}
     </AppContext.Provider>
   );

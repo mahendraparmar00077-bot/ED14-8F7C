@@ -4,7 +4,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { FolderOpen, CheckCircle2 } from "lucide-react";
-import { useAppState } from "@/context/app-context";
+import { useAppState, Order } from "@/context/app-context";
+import { formatDistanceToNow } from 'date-fns';
+
+
+function formatTimestamp(timestamp: any): string {
+    if (!timestamp) return 'Just now';
+    const date = timestamp.toDate();
+    return formatDistanceToNow(date, { addSuffix: true });
+}
 
 export default function OrdersPage() {
   const { executedOrders } = useAppState();
@@ -13,6 +21,13 @@ export default function OrdersPage() {
     { value: "open", label: "Open" },
     { value: "executed", label: "Executed" },
   ];
+
+  // Sort orders by creation time, newest first
+  const sortedOrders = [...(executedOrders || [])].sort((a, b) => {
+    const timeA = a.createdAt?.toDate() || new Date(0);
+    const timeB = b.createdAt?.toDate() || new Date(0);
+    return timeB.getTime() - timeA.getTime();
+  });
 
   return (
     <div className="flex flex-col">
@@ -38,15 +53,15 @@ export default function OrdersPage() {
           </div>
         </TabsContent>
         <TabsContent value="executed" className="p-4 pt-2">
-          {executedOrders.length === 0 ? (
+          {sortedOrders.length === 0 ? (
              <div className="flex flex-col items-center justify-center gap-4 p-16 text-center text-muted-foreground">
                 <CheckCircle2 className="h-16 w-16" />
                 <p className="text-lg">You have no executed orders.</p>
              </div>
           ) : (
             <div className="space-y-4">
-              {executedOrders.map((order, index) => (
-                <Card key={index}>
+              {sortedOrders.map((order: Order) => (
+                <Card key={order.id}>
                   <CardContent className="p-4">
                     <div className="flex justify-between items-center mb-3">
                       <div className="flex items-center gap-2">
@@ -70,7 +85,7 @@ export default function OrdersPage() {
                     <div className="flex justify-between items-center text-sm text-muted-foreground">
                       <span>{order.exchange}</span>
                       <span>Qty: {order.quantity}</span>
-                      <span>Avg: {order.price.toFixed(2)}</span>
+                       <span>{formatTimestamp(order.createdAt)}</span>
                     </div>
                   </CardContent>
                 </Card>

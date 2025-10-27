@@ -34,6 +34,34 @@
         "mobileNumber",
         "creationTimestamp"
       ]
+    },
+    "Order": {
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a buy or sell order.",
+      "properties": {
+        "type": { "type": "string", "enum": ["BUY", "SELL"] },
+        "name": { "type": "string" },
+        "status": { "type": "string" },
+        "exchange": { "type": "string" },
+        "quantity": { "type": "number" },
+        "price": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "name", "status", "exchange", "quantity", "price", "createdAt"]
+    },
+    "Position": {
+      "title": "Position",
+      "type": "object",
+      "description": "Represents an active trade position.",
+      "properties": {
+        "type": { "type": "string", "enum": ["BUY", "SELL"] },
+        "quantity": { "type": "number" },
+        "name": { "type": "string" },
+        "invested": { "type": "number" },
+        "ltp": { "type": "number" }
+      },
+      "required": ["type", "quantity", "name", "invested", "ltp"]
     }
   },
   "auth": {
@@ -59,8 +87,48 @@
             }
           ]
         }
+      },
+      {
+        "path": "/users/{userId}/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Stores a user's trade orders. Access is restricted to the owning user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The UID of the user who owns the order."
+            },
+            {
+              "name": "orderId",
+              "description": "The unique ID for the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/positions/{positionId}",
+        "definition": {
+          "entityName": "Position",
+          "schema": {
+            "$ref": "#/backend/entities/Position"
+          },
+          "description": "Stores a user's active positions. Access is restricted to the owning user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The UID of the user who owns the position."
+            },
+            {
+              "name": "positionId",
+              "description": "The unique ID for the position, typically the stock name."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The data structure is designed to store user account information securely and efficiently.  It leverages path-based ownership for user accounts. This approach is simple and easily secured with Firestore rules based on `request.auth.uid`. This structure ensures authorization independence, as access control is directly tied to the user's ID in the path, eliminating the need for `get()` calls in security rules. Since all access is based on path, and each path only contains data for the respective user, it supports secure `list` operations because the database does not need to be filtered (QAPs)."
+    "reasoning": "The data structure is designed to store user account information securely and efficiently.  It leverages path-based ownership for user accounts, orders, and positions. This approach is simple and easily secured with Firestore rules based on `request.auth.uid`. This structure ensures authorization independence, as access control is directly tied to the user's ID in the path, eliminating the need for `get()` calls in security rules. Since all access is based on path, and each path only contains data for the respective user, it supports secure `list` operations because the database does not need to be filtered (QAPs)."
   }
 }

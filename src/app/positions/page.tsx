@@ -14,7 +14,9 @@ export default function PositionsPage() {
   const totalPnl = positions.reduce((acc, pos) => acc + pos.pnl, 0);
 
   const handleExit = (position: Position) => {
-    removePosition(position.name);
+    // The position name is the unique ID in Firestore
+    removePosition(position.name); 
+
     addOrder({
       type: position.type === "BUY" ? "SELL" : "BUY",
       name: position.name,
@@ -61,8 +63,8 @@ export default function PositionsPage() {
             </Card>
 
             <div className="space-y-4">
-              {positions.map((position, index) => (
-                <Card key={`${position.name}-${position.type}-${index}`}>
+              {positions.map((position) => (
+                <Card key={position.id}>
                   <CardContent className="p-4">
                     <div className="flex justify-between items-center mb-2">
                       <div className="flex items-center gap-2">
