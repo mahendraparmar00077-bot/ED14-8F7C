@@ -78,7 +78,7 @@ export default function ProfilePage() {
     {
       icon: FileText,
       text: "Reports",
-      href: "#",
+      href: "/reports",
     },
   ];
 
