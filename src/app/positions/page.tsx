@@ -32,7 +32,7 @@ export default function PositionsPage() {
   return (
     <div className="flex flex-col">
       <header className="flex items-center justify-between p-4">
-        <h1 className="text-2xl font-bold">Positions</h1>
+        <h1 className="text-2xl font-bold">Active Trades</h1>
       </header>
       <main className="flex-1 flex-col bg-background p-4 pt-0">
         <Card className="mb-4">
