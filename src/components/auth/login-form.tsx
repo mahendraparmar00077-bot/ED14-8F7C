@@ -48,10 +48,16 @@ export function LoginForm() {
       router.push('/dashboard');
     } catch (error: any) {
       console.error("Login failed:", error);
+      let errorMessage = "An unexpected error occurred.";
+      if (error.code === 'auth/invalid-credential') {
+        errorMessage = "Invalid credentials. Please check your User ID and password.";
+      } else {
+        errorMessage = error.message;
+      }
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: error.message || "An unexpected error occurred.",
+        description: errorMessage,
       });
     }
   }
