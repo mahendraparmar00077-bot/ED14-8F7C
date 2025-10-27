@@ -11,7 +11,7 @@ export function BottomNav() {
   const navItems = [
     { icon: Eye, label: "Market", href: "/dashboard" },
     { icon: FileText, label: "Orders", href: "/orders" },
-    { icon: Zap, label: "Position", href: "#" },
+    { icon: Zap, label: "Position", href: "/positions" },
     { icon: User, label: "GSU800", href: "/profile" },
   ];
 
