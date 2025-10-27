@@ -64,7 +64,7 @@ export function RegisterForm() {
               <FormControl>
                 <div className="relative flex items-center">
                   <User className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                  <Input placeholder="John Doe" {...field} className="pl-10" suppressHydrationWarning/>
+                  <Input placeholder="John Doe" {...field} className="pl-10" />
                   {touchedFields.name && !errors.name && (
                     <CheckCircle2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-green-500" />
                   )}
@@ -88,7 +88,6 @@ export function RegisterForm() {
                     placeholder="1234567890"
                     {...field}
                     className="pl-10"
-                    suppressHydrationWarning
                   />
                   {touchedFields.mobile && !errors.mobile && (
                     <CheckCircle2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-green-500" />
@@ -113,7 +112,6 @@ export function RegisterForm() {
                     placeholder="johndoe123"
                     {...field}
                     className="pl-10"
-                    suppressHydrationWarning
                   />
                   {touchedFields.userId && !errors.userId && (
                     <CheckCircle2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-green-500" />
@@ -158,7 +156,7 @@ export function RegisterForm() {
               <FormControl>
                 <div className="relative flex items-center">
                   <Gift className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                  <Input placeholder="SUMMER24" {...field} className="pl-10" suppressHydrationWarning />
+                  <Input placeholder="SUMMER24" {...field} className="pl-10" />
                 </div>
               </FormControl>
               <FormMessage />

@@ -52,7 +52,7 @@ export function LoginForm() {
               <FormControl>
                 <div className="relative flex items-center">
                   <AtSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                  <Input placeholder="johndoe123" {...field} className="pl-10" suppressHydrationWarning />
+                  <Input placeholder="johndoe123" {...field} className="pl-10" />
                 </div>
               </FormControl>
               <FormMessage />
