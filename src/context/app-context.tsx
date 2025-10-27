@@ -12,6 +12,7 @@ export type Order = {
 };
 
 export type Position = {
+  type: "BUY" | "SELL";
   quantity: number;
   name: string;
   pnl: number;
@@ -37,6 +38,7 @@ type AppState = {
   addOrder: (order: Order) => void;
   addPosition: (position: Position) => void;
   removePosition: (positionName: string) => void;
+  updateLtp: (positionName: string, ltp: number) => void;
 };
 
 const AppContext = createContext<AppState | undefined>(undefined);
@@ -52,7 +54,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const addPosition = (newPosition: Position) => {
     setPositions((prevPositions) => {
       const existingPositionIndex = prevPositions.findIndex(
-        (p) => p.name === newPosition.name
+        (p) => p.name === newPosition.name && p.type === newPosition.type
       );
 
       if (existingPositionIndex !== -1) {
@@ -61,12 +63,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const existingPosition = updatedPositions[existingPositionIndex];
         
         const totalQuantity = existingPosition.quantity + newPosition.quantity;
-        const totalInvested = existingPosition.invested * existingPosition.quantity + newPosition.invested * newPosition.quantity;
+        const totalInvestedValue = (existingPosition.invested * existingPosition.quantity) + (newPosition.invested * newPosition.quantity);
         
         existingPosition.quantity = totalQuantity;
-        existingPosition.invested = totalInvested / totalQuantity;
+        existingPosition.invested = totalInvestedValue / totalQuantity;
         existingPosition.ltp = newPosition.ltp;
-        existingPosition.pnl = (newPosition.ltp - existingPosition.invested) * totalQuantity;
+        
+        if (existingPosition.type === "BUY") {
+            existingPosition.pnl = (newPosition.ltp - existingPosition.invested) * totalQuantity;
+        } else { // SELL
+            existingPosition.pnl = (existingPosition.invested - newPosition.ltp) * totalQuantity;
+        }
+
 
         return updatedPositions;
       } else {
@@ -81,9 +89,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       prevPositions.filter((p) => p.name !== positionName)
     );
   };
+  
+  const updateLtp = (positionName: string, ltp: number) => {
+    setPositions((prevPositions) => {
+        return prevPositions.map(pos => {
+            if (pos.name === positionName) {
+                const newPnl = pos.type === 'BUY'
+                    ? (ltp - pos.invested) * pos.quantity
+                    : (pos.invested - ltp) * pos.quantity;
+                return { ...pos, ltp, pnl: newPnl };
+            }
+            return pos;
+        });
+    });
+};
+
 
   return (
-    <AppContext.Provider value={{ executedOrders, positions, addOrder, addPosition, removePosition }}>
+    <AppContext.Provider value={{ executedOrders, positions, addOrder, addPosition, removePosition, updateLtp }}>
       {children}
     </AppContext.Provider>
   );

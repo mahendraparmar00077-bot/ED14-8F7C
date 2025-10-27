@@ -15,7 +15,7 @@ export default function PositionsPage() {
   const handleExit = (position: Position) => {
     removePosition(position.name);
     addOrder({
-      type: "SELL",
+      type: position.type === "BUY" ? "SELL" : "BUY",
       name: position.name,
       status: "COMPLETED",
       exchange: "NSE", // Assuming NSE, might need to be dynamic
@@ -25,7 +25,7 @@ export default function PositionsPage() {
     toast({
       title: "Position Exited",
       description: `Successfully exited your position in ${position.name}.`,
-      variant: "destructive",
+      variant: position.type === "BUY" ? "destructive" : "default",
     });
   };
 
@@ -57,11 +57,23 @@ export default function PositionsPage() {
             </Card>
 
             <div className="space-y-4">
-              {positions.map((position) => (
-                <Card key={position.name}>
+              {positions.map((position, index) => (
+                <Card key={`${position.name}-${position.type}-${index}`}>
                   <CardContent className="p-4">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm text-muted-foreground">{position.quantity} LOT</span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "px-2 py-1 text-xs font-semibold rounded",
+                            position.type === "BUY"
+                              ? "bg-green-500/20 text-green-500"
+                              : "bg-red-500/20 text-red-500"
+                          )}
+                        >
+                          {position.type}
+                        </span>
+                        <span className="text-sm text-muted-foreground">{position.quantity} LOT</span>
+                      </div>
                       <p
                         className={cn(
                           "font-semibold",
@@ -78,7 +90,7 @@ export default function PositionsPage() {
                             <span>{position.ltp.toFixed(2)}</span>
                         </div>
                         <div>
-                            <span className="text-muted-foreground">Invested </span>
+                            <span className="text-muted-foreground">Avg. </span>
                             <span>{position.invested.toFixed(2)}</span>
                         </div>
                     </div>

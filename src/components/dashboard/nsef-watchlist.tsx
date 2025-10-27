@@ -98,7 +98,7 @@ const initialNseFutContracts: WatchlistItemData[] = [
 
 export function NsefutWatchlist() {
   const { toast } = useToast();
-  const { addOrder, addPosition } = useAppState();
+  const { addOrder, addPosition, updateLtp } = useAppState();
   const [contracts, setContracts] =
     useState<WatchlistItemData[]>(initialNseFutContracts);
 
@@ -110,6 +110,9 @@ export function NsefutWatchlist() {
           const newPrice = contract.price * (1 + changeFactor / 100);
           const change = newPrice - contract.initialPrice;
           const changePercent = (change / contract.initialPrice) * 100;
+          
+          updateLtp(contract.name, newPrice);
+
           return {
             ...contract,
             price: newPrice,
@@ -122,7 +125,7 @@ export function NsefutWatchlist() {
     }, 2000); // Update every 2 seconds
 
     return () => clearInterval(interval);
-  }, []);
+  }, [updateLtp]);
 
   const handleBuy = (item: WatchlistItemData) => {
     addOrder({
@@ -134,11 +137,12 @@ export function NsefutWatchlist() {
       price: item.price,
     });
     addPosition({
+      type: "BUY",
       quantity: 1,
       name: item.name,
-      pnl: (item.price - item.initialPrice) * 1,
+      pnl: 0, // PNL is 0 on creation, will be updated by LTP changes
       ltp: item.price,
-      invested: item.initialPrice,
+      invested: item.price,
     });
     toast({
       title: "Order Placed",
@@ -154,6 +158,14 @@ export function NsefutWatchlist() {
       exchange: item.exchange,
       quantity: 1,
       price: item.price,
+    });
+     addPosition({
+      type: "SELL",
+      quantity: 1,
+      name: item.name,
+      pnl: 0,
+      ltp: item.price,
+      invested: item.price,
     });
     toast({
       title: "Order Placed",

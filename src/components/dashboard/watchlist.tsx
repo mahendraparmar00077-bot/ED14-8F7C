@@ -113,7 +113,7 @@ const availableStocks: WatchlistItemData[] = [
 
 export function Watchlist() {
   const { toast } = useToast();
-  const { addOrder, addPosition } = useAppState();
+  const { addOrder, addPosition, updateLtp } = useAppState();
   const [watchlistItems, setWatchlistItems] =
     useState<WatchlistItemData[]>(initialWatchlistItems);
   const [searchTerm, setSearchTerm] = useState("");
@@ -126,6 +126,8 @@ export function Watchlist() {
           const newPrice = item.price * (1 + changeFactor / 100);
           const change = newPrice - item.initialPrice;
           const changePercent = (change / item.initialPrice) * 100;
+          
+          updateLtp(item.name, newPrice);
 
           return {
             ...item,
@@ -139,7 +141,7 @@ export function Watchlist() {
     }, 2000); // Update every 2 seconds
 
     return () => clearInterval(interval);
-  }, []);
+  }, [updateLtp]);
 
   const handleBuy = (item: WatchlistItemData) => {
     addOrder({
@@ -151,11 +153,12 @@ export function Watchlist() {
       price: item.price,
     });
     addPosition({
+      type: "BUY",
       quantity: 1,
       name: item.name,
-      pnl: (item.price - item.initialPrice) * 1,
+      pnl: 0,
       ltp: item.price,
-      invested: item.initialPrice,
+      invested: item.price,
     });
     toast({
       title: "Order Placed",
@@ -171,6 +174,14 @@ export function Watchlist() {
       exchange: item.exchange,
       quantity: 1,
       price: item.price,
+    });
+    addPosition({
+      type: "SELL",
+      quantity: 1,
+      name: item.name,
+      pnl: 0,
+      ltp: item.price,
+      invested: item.price,
     });
     toast({
       title: "Order Placed",
