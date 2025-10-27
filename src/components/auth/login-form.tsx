@@ -17,10 +17,14 @@ import { PasswordInput } from "./password-input";
 import { AtSign, KeyRound } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/firebase";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 export function LoginForm() {
   const { toast } = useToast();
   const router = useRouter();
+  const auth = useAuth();
+
   const form = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -30,14 +34,26 @@ export function LoginForm() {
     mode: "onChange",
   });
 
-  function onSubmit(values: LoginSchema) {
-    console.log(values);
-    toast({
-      title: "Login Successful!",
-      description: "Welcome back!",
-    });
-    form.reset();
-    router.push('/dashboard');
+  async function onSubmit(values: LoginSchema) {
+    try {
+      // For Firebase Auth, email is the standard identifier.
+      // We'll treat the userId as an email.
+      const email = `${values.userId}@tradeplus.com`;
+      await signInWithEmailAndPassword(auth, email, values.password);
+      toast({
+        title: "Login Successful!",
+        description: "Welcome back!",
+      });
+      form.reset();
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error("Login failed:", error);
+      toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
   }
 
   return (
@@ -84,9 +100,9 @@ export function LoginForm() {
         <Button
           type="submit"
           className="w-full"
-          disabled={!form.formState.isValid}
+          disabled={!form.formState.isValid || form.formState.isSubmitting}
         >
-          Login
+          {form.formState.isSubmitting ? "Logging in..." : "Login"}
         </Button>
       </form>
     </Form>

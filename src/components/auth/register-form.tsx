@@ -24,10 +24,17 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { useAuth, useFirestore } from "@/firebase";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { doc } from "firebase/firestore";
+import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 export function RegisterForm() {
   const { toast } = useToast();
   const router = useRouter();
+  const auth = useAuth();
+  const firestore = useFirestore();
+
   const form = useForm<RegisterSchema>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -40,16 +47,48 @@ export function RegisterForm() {
     mode: "onChange",
   });
 
-  const { errors, touchedFields, isValid } = form.formState;
+  const { errors, touchedFields, isValid, isSubmitting } = form.formState;
 
-  function onSubmit(values: RegisterSchema) {
-    console.log(values);
-    toast({
-      title: "Registration Successful!",
-      description: "Welcome! Your account has been created.",
-    });
-    form.reset();
-    router.push('/dashboard');
+  async function onSubmit(values: RegisterSchema) {
+    try {
+      // Firebase Auth uses email for user creation. We'll construct an email
+      // from the userId to keep it unique.
+      const email = `${values.userId}@tradeplus.com`;
+      
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        values.password
+      );
+      const user = userCredential.user;
+
+      // Now, create the user profile document in Firestore.
+      const userDocRef = doc(firestore, "users", user.uid);
+      const userData = {
+        id: user.uid,
+        name: values.name,
+        mobileNumber: values.mobile,
+        referralCode: values.referralCode || "",
+        creationTimestamp: new Date().toISOString(),
+      };
+      
+      // Use the non-blocking function to set the document
+      setDocumentNonBlocking(userDocRef, userData, { merge: true });
+
+      toast({
+        title: "Registration Successful!",
+        description: "Welcome! Your account has been created.",
+      });
+      form.reset();
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error("Registration failed:", error);
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
   }
 
   return (
@@ -164,8 +203,8 @@ export function RegisterForm() {
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={!isValid}>
-          Register
+        <Button type="submit" className="w-full" disabled={!isValid || isSubmitting}>
+          {isSubmitting ? "Registering..." : "Register"}
         </Button>
       </form>
     </Form>
